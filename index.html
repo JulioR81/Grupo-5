@@ -1,0 +1,2395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventario e Ingresos de Insumos – Pollería Grupo 5</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{
+    --ink:#1f2328; --muted:#5f6670; --line:#c9ced6; --soft:#f3f4f6;
+    --acc:#8a3b12; --head:#2b2f36; --head2:#4a515c;
+    --bad:#c62828; --badbg:#fdecea; --warn:#a35f00; --warnbg:#fff3dc;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#e9ebee;font:12px/1.35 "Segoe UI",Arial,Helvetica,sans-serif;color:var(--ink)}
+
+  /* ---------- Barra superior y pestañas ---------- */
+  .barra{max-width:1400px;margin:12px auto 0;display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+  .tabs{display:flex;gap:4px;margin-right:auto}
+  .tab{border:1px solid var(--line);border-bottom:none;background:#d9dce1;color:var(--muted);padding:8px 16px;border-radius:6px 6px 0 0;font:inherit;font-weight:600;cursor:pointer}
+  .tab.activa{background:#fff;color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
+  .barra .btn{border:1px solid var(--head);background:#fff;color:var(--head);padding:7px 12px;border-radius:4px;font:inherit;font-weight:600;cursor:pointer;margin-bottom:6px}
+  .barra .btn.pri{background:var(--head);color:#fff}
+  .hoja{display:none;max-width:1400px;margin:0 auto 20px;background:#fff;padding:18px 20px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+  .hoja.activa{display:block}
+
+  /* ---------- Cabecera ---------- */
+  .cab{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;border-bottom:3px solid var(--acc);padding-bottom:10px}
+  .logo{width:58px;height:58px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:800;font-size:21px;letter-spacing:1px}
+  .titulo h1{margin:0;font-size:19px;letter-spacing:.6px}
+  .titulo p{margin:2px 0 0;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+  .codigo{border-collapse:collapse;font-size:10.5px}
+  .codigo td{border:1px solid var(--line);padding:3px 8px}
+  .codigo td:first-child{background:var(--soft);font-weight:600}
+  .datos{display:grid;grid-template-columns:2fr 1fr 1fr 2fr 1fr;gap:8px 14px;margin:12px 0 10px}
+  .datos label{display:flex;flex-direction:column;font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+  .datos input,.datos select{border:none;border-bottom:1px solid var(--ink);font:inherit;font-size:12.5px;padding:3px 2px;color:var(--ink);background:transparent;appearance:none}
+  .datos input:focus,.datos select:focus{outline:none;border-bottom:2px solid #3b6fd8}
+
+  /* ---------- Tablas ---------- */
+  table.inv{width:100%;border-collapse:collapse;table-layout:fixed}
+  .inv th,.inv td{border:1px solid var(--line);padding:2px 3px;vertical-align:middle}
+  .inv thead th{background:var(--head);color:#fff;font-size:9px;font-weight:600;text-transform:uppercase;line-height:1.15;text-align:center;padding:5px 2px}
+  .inv thead th.calc{background:var(--head2)}
+  .inv tr.cat td{background:var(--soft);font-weight:700;color:var(--acc);text-transform:uppercase;font-size:10.5px;letter-spacing:.4px;border-left:4px solid var(--acc);padding:4px 6px}
+  .inv tr.cat span{color:var(--muted);font-weight:500;text-transform:none}
+  .inv td.c{text-align:center}
+  .inv td.cod{font-family:Consolas,"Courier New",monospace;font-size:10.5px}
+  .inv td.in{background:#fffdf6}
+  .inv td.calc{background:#f4f5f7;font-weight:700;text-align:right;padding-right:5px}
+  .inv input,.inv select{width:100%;border:none;background:transparent;font:inherit;padding:2px;text-align:right;color:var(--ink)}
+  .inv select{text-align:left;appearance:none;cursor:pointer}
+  .inv input.t{text-align:left}
+  .inv input[type=date]{text-align:left;font-size:11px}
+  .inv input:focus,.inv select:focus{outline:2px solid #3b6fd8;background:#f5f9ff}
+  input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  input[type=number]{-moz-appearance:textfield}
+  .alm{display:inline-block;padding:1px 6px;border-radius:8px;font-size:9px;font-weight:600}
+  .alm.S{background:#efe7d8;color:#6b4e16}
+  .alm.R{background:#e1effb;color:#1d5c96}
+  .alm.C{background:#e7e4fa;color:#3d3596}
+  .tag{display:none;margin-left:5px;padding:0 4px;border-radius:3px;background:var(--bad);color:#fff;font-size:8.5px;font-weight:700;vertical-align:middle}
+  .vg{display:block;font-size:9px;color:var(--muted);line-height:1.1;padding:0 2px}
+  .vg:empty{display:none}
+
+  /* ---------- Alertas ---------- */
+  tr.bajo td:first-child{box-shadow:inset 4px 0 0 var(--bad)}
+  tr.bajo .tag{display:inline-block}
+  tr.bajo td.fis{background:var(--badbg)}
+  tr.bajo td.fis input{color:var(--bad);font-weight:700}
+  td.dif.neg{background:var(--badbg);color:var(--bad)}
+  td.dif.pos{background:var(--warnbg);color:var(--warn)}
+  td.ven.prox,td.dias.prox{background:var(--warnbg);color:var(--warn)}
+  td.ven.venc,td.dias.venc{background:var(--badbg);color:var(--bad)}
+  td.ven.venc input{color:var(--bad);font-weight:700}
+  td.alerta{background:var(--badbg)!important}
+  td.alerta input,td.alerta select{color:var(--bad);font-weight:700}
+  .formula{margin:5px 0 0;font-size:10px;color:var(--muted)}
+
+  /* Hoja 2: número de fila y quitar */
+  td.nro{position:relative;font-size:10.5px;color:var(--muted)}
+  .del{position:absolute;right:1px;top:50%;transform:translateY(-50%);border:none;background:none;color:var(--bad);font-size:13px;line-height:1;cursor:pointer;opacity:0;padding:0 2px}
+  tr:hover .del{opacity:1}
+  td.u{font-size:10.5px;color:var(--muted)}
+  .acciones{margin:6px 0 0;display:flex;gap:8px}
+  .acciones button{border:1px dashed var(--head2);background:#fff;color:var(--head2);padding:5px 10px;border-radius:4px;font:inherit;font-size:11px;cursor:pointer}
+
+  /* Resumen de lotes */
+  h2.sub{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--acc);margin:16px 0 6px}
+  .lotes td{font-size:10.5px}
+  .lote{display:inline-block;border:1px solid var(--line);border-radius:3px;padding:1px 6px;margin:1px 4px 1px 0;background:#fff;white-space:nowrap}
+  .lote.prim{border-color:var(--acc);background:#fbf1ea;font-weight:600}
+  .lote.prox{border-color:var(--warn);background:var(--warnbg)}
+  .lote.venc{border-color:var(--bad);background:var(--badbg);color:var(--bad)}
+  .vacio-msg{color:var(--muted);font-style:italic;text-align:center;padding:8px!important}
+
+  /* ---------- Resumen ---------- */
+  .resumen{display:grid;grid-template-columns:repeat(5,1fr) 2fr;gap:8px;margin:14px 0 10px}
+  .kpi{border:1px solid var(--line);border-radius:4px;padding:7px 10px;display:flex;flex-direction:column}
+  .kpi b{font-size:22px;line-height:1}
+  .kpi span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;margin-top:3px}
+  .kpi.r b{color:var(--bad)} .kpi.a b{color:var(--warn)}
+  .leyenda{border:1px dashed var(--line);border-radius:4px;padding:6px 10px;font-size:10px;color:var(--muted);display:flex;flex-direction:column;justify-content:center;gap:3px}
+  .sw{display:inline-block;width:11px;height:11px;border-radius:2px;vertical-align:-2px;margin-right:4px}
+
+  /* ---------- BPM + observaciones ---------- */
+  .pie{display:grid;grid-template-columns:3fr 2fr;gap:10px}
+  .caja{border:1px solid var(--line);border-radius:4px;padding:8px 12px}
+  .caja h3{margin:0 0 5px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--acc)}
+  .caja ul{margin:0;padding-left:16px}
+  .caja li{margin:2px 0;font-size:10.5px}
+  .caja textarea{width:100%;height:78px;border:none;resize:vertical;font:inherit;font-size:11px;background:repeating-linear-gradient(#fff 0 19px,#d6d9de 19px 20px);line-height:20px}
+
+  /* ---------- Firmas ---------- */
+  .firmas{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:26px}
+  .firma{text-align:center;font-size:10.5px}
+  .firma .linea{border-top:1px solid var(--ink);margin-bottom:3px;height:38px}
+  .firma b{display:block;text-transform:uppercase;letter-spacing:.4px}
+  .firma span{color:var(--muted);display:block;margin-top:2px;text-align:left}
+
+  /* ---------- Estado, historial, ventana de confirmación y avisos ---------- */
+  .estado{font-size:11px;color:var(--muted);margin:0 6px 12px 0}
+  .estado.sucio{color:var(--warn);font-weight:600}
+  .hbar{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:12px 0 10px}
+  .hbar label{display:flex;flex-direction:column;font-size:9.5px;color:var(--muted);text-transform:uppercase;font-weight:600;letter-spacing:.4px}
+  .hbar input{border:1px solid var(--line);border-radius:4px;padding:5px 6px;font:inherit}
+  .hbar .esp{flex:1}
+  .hbar button,.mini{border:1px solid var(--head2);background:#fff;color:var(--head);padding:6px 10px;border-radius:4px;font:inherit;font-size:11px;font-weight:600;cursor:pointer}
+  .mini{padding:2px 7px;font-size:10px;margin:1px}
+  .mini.rojo{border-color:var(--bad);color:var(--bad)}
+  #hCount{font-size:11px;color:var(--muted);margin-bottom:6px}
+  .num-r{color:var(--bad);font-weight:700}.num-a{color:var(--warn);font-weight:700}
+  .modal{position:fixed;inset:0;background:rgba(20,22,26,.45);display:grid;place-items:center;z-index:80}
+  .modal[hidden]{display:none}
+  .caja-m{background:#fff;border-radius:8px;padding:18px 20px;max-width:440px;width:92%;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+  .caja-m p{margin:0 0 14px;font-size:13px;line-height:1.45}
+  .caja-m div{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+  .caja-m button{border:1px solid var(--head);background:#fff;color:var(--head);padding:7px 12px;border-radius:4px;font:inherit;font-weight:600;cursor:pointer}
+  .caja-m button.pri{background:var(--head);color:#fff}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--head);color:#fff;padding:9px 16px;border-radius:6px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:90;max-width:90%}
+  .toast.ver{opacity:1}
+  .caja-m p{white-space:pre-line}
+  .m-in{width:100%;padding:8px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:14px;margin:0 0 14px}
+  .m-in[hidden]{display:none}
+  .aviso{max-width:1400px;margin:0 auto 8px;background:var(--warnbg);border:1px solid #e8c88a;border-radius:4px;padding:7px 12px;display:flex;gap:12px;align-items:center;font-size:12px;font-weight:600;color:#6b4100}
+  .aviso[hidden]{display:none}
+  .aviso button{border:1px solid #6b4100;background:#fff;color:#6b4100;padding:4px 10px;border-radius:4px;font:inherit;font-size:11px;cursor:pointer}
+  .aviso button[hidden]{display:none}
+  body.solo-lectura .del,body.solo-lectura .acciones{display:none}
+  .chip{display:inline-block;padding:1px 7px;border-radius:8px;font-size:9.5px;font-weight:600;background:#eceef1;color:#3c424b;white-space:nowrap}
+  .chip.r{background:var(--badbg);color:var(--bad)}
+  .chip.a{background:var(--warnbg);color:var(--warn)}
+  .chip.ok{background:#e5f3e7;color:#2e6b34}
+  .chip.n{background:#e1effb;color:#1d5c96}
+  .chip.y{background:#fff7c2;color:#7a6200}
+  .bd-ok{color:#2e6b34;font-weight:700}
+  .barra .btn:disabled{opacity:.55;cursor:wait}
+  .venc-t td{font-size:11px}
+  .venc-t tr.tr0 td{background:#fff6f5}
+  .venc-t td.acc{font-size:10px}
+  .nota-form{display:grid;grid-template-columns:170px minmax(0,1fr) 190px auto;gap:10px;align-items:end;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:#fafbfc}
+  .nota-form label{display:flex;flex-direction:column;font-size:9.5px;color:var(--muted);text-transform:uppercase;font-weight:600;letter-spacing:.4px}
+  .nota-form input,.nota-form select{border:1px solid var(--line);border-radius:4px;padding:6px 7px;font:inherit;font-size:12px;background:#fff}
+  .nota-form button{border:1px solid var(--head);background:var(--head);color:#fff;padding:7px 12px;border-radius:4px;font:inherit;font-weight:600;cursor:pointer}
+  .hbar select{border:1px solid var(--line);border-radius:4px;padding:5px 6px;font:inherit}
+  #bCount{font-size:11px;color:var(--muted);margin-bottom:6px}
+  .bit td{font-size:11px}
+  .a-info{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin:12px 0 8px;font-size:12px;color:var(--muted)}
+  .a-info b{color:var(--ink)}
+  .a-res{margin-left:auto;font-weight:700;color:var(--acc)}
+  .secuencia{display:flex;align-items:stretch;gap:4px;flex-wrap:wrap;margin:4px 0 6px}
+  .paso{flex:1 1 120px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);border-radius:6px;padding:6px 9px;background:#fff;color:var(--ink);text-decoration:none;font-size:11px;font-weight:600}
+  .paso b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#d9dce1;color:var(--head);font-size:11px}
+  .paso small{color:var(--muted);font-weight:500}
+  .paso.en{border-color:var(--warn);background:var(--warnbg)} .paso.en b{background:var(--warn);color:#fff}
+  .paso.ok{border-color:#2e6b34;background:#e5f3e7} .paso.ok b{background:#2e6b34;color:#fff}
+  .flecha{align-self:center;color:var(--muted);font-weight:700}
+  .area{margin-top:14px}
+  .area-cab{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;background:var(--soft);border-left:4px solid var(--acc);padding:6px 10px;margin-bottom:4px}
+  .area-cab h3{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--acc);margin-right:auto}
+  .area-cab h3 span{color:var(--muted);font-weight:500;text-transform:none}
+  .area-cab label{display:flex;flex-direction:column;font-size:9px;color:var(--muted);text-transform:uppercase;font-weight:600}
+  .area-cab input{border:none;border-bottom:1px solid var(--ink);background:transparent;font:inherit;font-size:12px;padding:2px;width:130px}
+  .area-cab input[type=time]{width:90px}
+  .prog{font-size:11px;font-weight:700;padding:2px 8px;border-radius:8px;background:#e3e5e9;color:var(--muted)}
+  .prog.en{background:var(--warnbg);color:var(--warn)} .prog.ok{background:#e5f3e7;color:#2e6b34}
+  td.otras{font-size:10px;color:var(--muted)}
+  .inv td.fis input{font-weight:700}
+  input:disabled,select:disabled,textarea:disabled{color:var(--ink);-webkit-text-fill-color:var(--ink);opacity:1;cursor:default}
+
+  /* ---------- Ingreso de usuarios y roles ---------- */
+  .login{position:fixed;inset:0;background:#e9ebee;display:grid;place-items:center;z-index:70;padding:16px}
+  .login[hidden]{display:none}
+  .login-box{background:#fff;border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:24px 26px;width:100%;max-width:380px;border-top:4px solid var(--acc)}
+  .login-box .logo{margin:0 auto 8px}
+  .login-box h1{margin:0;text-align:center;font-size:18px;letter-spacing:.6px}
+  .login-box p.sub{margin:2px 0 16px;text-align:center;color:var(--muted);text-transform:uppercase;font-size:11px;letter-spacing:.4px}
+  .login-box label{display:flex;flex-direction:column;font-size:10px;color:var(--muted);text-transform:uppercase;font-weight:600;letter-spacing:.4px;margin-bottom:10px}
+  .login-box label[hidden],.login-box div[hidden]{display:none}
+  .login-box input{border:1px solid var(--line);border-radius:4px;padding:8px;font:inherit;font-size:14px;margin-top:3px;text-transform:none}
+  .login-box button{width:100%;border:1px solid var(--head);background:var(--head);color:#fff;padding:9px;border-radius:4px;font:inherit;font-weight:600;font-size:13px;cursor:pointer;margin:4px 0 10px}
+  .login-box button:disabled{opacity:.6;cursor:wait}
+  .login-box button[hidden]{display:none}
+  .login-box a{display:block;text-align:center;font-size:12px;color:#3b6fd8;margin:4px 0}
+  #lgMsg{font-size:12px;margin:8px 0 0;text-align:center;white-space:pre-line;color:var(--muted)}
+  #lgMsg.err{color:var(--bad)} #lgMsg.ok{color:#2e6b34}
+  .usuario{font-size:11px;color:var(--muted);margin:0 4px 8px 0;text-align:right;line-height:1.35}
+  .usuario b{color:var(--ink)}
+  .usuario a{color:#3b6fd8;cursor:pointer}
+  .solo-admin,.solo-editor{display:none!important}
+  body.rol-admin .solo-admin{display:revert!important}
+  body.rol-admin .solo-editor,body.rol-editor .solo-editor{display:revert!important}
+  body.ocupado,body.ocupado *{cursor:progress!important}
+  .barra .btn:disabled{opacity:.55}
+
+  /* ---------- Administración ---------- */
+  .adm .inv input,.adm .inv select{text-align:left;border:1px solid transparent;border-radius:3px}
+  .adm .inv input:hover,.adm .inv select:hover{border-color:var(--line)}
+  .adm .inv input[type=checkbox]{width:auto}
+  .adm .inv td{font-size:11px}
+  .adm .areas-chk{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:10px}
+  .adm .areas-chk label{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;text-transform:none;font-weight:500;color:var(--ink);font-size:10px}
+  .adm .areas-chk input{width:auto!important;margin:0}
+  .adm td.acc{white-space:nowrap;text-align:center}
+  .adm tr.inactivo td{color:var(--muted);background:#f7f7f8}
+  .adm .nota-form{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .adm .nota-form .ancho{grid-column:1/-1}
+
+  /* ---------- Impresión A4 horizontal ---------- */
+  @page{size:A4 landscape;margin:8mm}
+  @media print{
+    body{background:#fff;font-size:8.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .barra,.acciones,.del,.modal,.toast,.hbar,.mini,.aviso,.nota-form,.login{display:none!important}
+    .bit td,.venc-t td,.venc-t td.acc{font-size:8px}
+    .hoja{max-width:none;margin:0;padding:0;box-shadow:none}
+    body.p-todo .hoja{display:block}
+    body.p-todo .hist{display:none!important}
+    body.p-todo #hIng,body.p-todo #hAre{break-before:page}
+    .area-cab{break-after:avoid}
+    .area-cab input{font-size:9px}
+    td.otras{font-size:7.5px}
+    .paso{font-size:8px;padding:3px 6px}
+    .titulo h1{font-size:14px} .logo{width:44px;height:44px;font-size:16px}
+    .datos input,.datos select{font-size:10px}
+    .inv thead th{font-size:7px;padding:3px 1px}
+    .inv td{padding:1px 2px;height:17px}
+    .inv tr.cat td{font-size:8.5px;padding:2px 5px}
+    .inv input,.inv select,.inv input[type=date]{font-size:8.5px;padding:0 1px}
+    .inv td.cod,td.nro,td.u,.lotes td{font-size:8px}
+    .inv input:focus,.inv select:focus{outline:none}
+    .vacio{color:transparent!important}
+    ::placeholder{color:transparent}
+    thead{display:table-header-group}
+    tr{break-inside:avoid}
+    tr.cat{break-after:avoid}
+    .resumen,.pie,.firmas{break-inside:avoid}
+    .kpi b{font-size:16px}
+    .caja li{font-size:8.5px}
+  }
+</style>
+</head>
+<body>
+
+<div class="barra">
+  <div class="tabs">
+    <button type="button" class="tab activa" data-h="hInv">Hoja 1 · Inventario</button>
+    <button type="button" class="tab" data-h="hAre">Hoja 2 · Conteo por áreas</button>
+    <button type="button" class="tab" data-h="hIng">Hoja 3 · Ingresos y vencimientos</button>
+    <button type="button" class="tab" data-h="hVen">Vencimientos próximos</button>
+    <button type="button" class="tab" data-h="hHist">Historial</button>
+    <button type="button" class="tab" data-h="hBit">Bitácora</button>
+    <button type="button" class="tab solo-admin" data-h="hAdm">Administración</button>
+  </div>
+  <div class="usuario" id="usuario"></div>
+  <span class="estado" id="estado"></span>
+  <button type="button" class="btn pri solo-editor" id="btnGuardar" title="Guarda el inventario en la base de datos (Supabase)">Guardar inventario</button>
+  <button type="button" class="btn solo-editor" id="btnBD" title="Guarda el inventario y lo envía también a Google Sheets mediante el webhook de Make">Enviar a Sheets</button>
+  <button type="button" class="btn" id="btnExcel" title="Atajo de teclado: Ctrl + Shift + E">Exportar a Excel <small>(Ctrl+Shift+E)</small></button>
+  <button type="button" class="btn solo-editor" id="btnNuevo">Nuevo inventario</button>
+  <button type="button" class="btn" onclick="imprimir(false)">Imprimir hoja actual</button>
+  <button type="button" class="btn" onclick="imprimir(true)">Imprimir hojas 1, 2 y 3</button>
+</div>
+<div class="aviso" id="aviso" hidden><span id="avisoTxt"></span><button type="button" id="btnDesbloquear">Desbloquear para corregir</button></div>
+
+<!-- ======================= HOJA 1: INVENTARIO ======================= -->
+<main class="hoja activa" id="hInv">
+  <header class="cab">
+    <div class="logo" aria-label="Logo">G5</div>
+    <div class="titulo">
+      <h1>POLLERÍA GRUPO 5</h1>
+      <p>Formato de inventario de insumos – Almacén</p>
+    </div>
+    <table class="codigo">
+      <tr><td>Código</td><td>ALM-FOR-01</td></tr>
+      <tr><td>Versión</td><td>02</td></tr>
+      <tr><td>Referencia</td><td>RM 822-2018/MINSA</td></tr>
+    </table>
+  </header>
+
+  <section class="datos">
+    <label>Sede<select id="sede"></select></label>
+    <label>Fecha<input id="fecha" type="date"></label>
+    <label>Turno
+      <select id="turno">
+        <option value=""></option><option>Mañana</option><option>Tarde</option><option>Noche</option><option>Cierre</option>
+      </select>
+    </label>
+    <label>Responsable de almacén<input id="resp" type="text" maxlength="80"></label>
+    <label>N.º de formato<input id="nform" type="text"></label>
+  </section>
+
+  <table class="inv">
+    <colgroup>
+      <col style="width:5%"><col style="width:15%"><col style="width:4.5%"><col style="width:6.5%">
+      <col style="width:4.5%"><col style="width:5%"><col style="width:5%"><col style="width:5%">
+      <col style="width:4.5%"><col style="width:5.5%"><col style="width:5.5%"><col style="width:5%">
+      <col style="width:8.5%"><col style="width:20.5%">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>Código</th><th>Insumo</th><th>Unidad</th><th>Almacena&shy;miento</th>
+        <th>Stock mín.</th><th>Inv. inicial</th><th class="calc">Ingresos (Hoja 3)</th><th>Salidas</th><th>Merma</th>
+        <th class="calc">Stock teórico</th><th class="calc">Conteo físico (Hoja 2)</th><th class="calc">Diferencia</th>
+        <th>Venc. más próximo</th><th>Observaciones</th>
+      </tr>
+    </thead>
+    <tbody id="cuerpo"></tbody>
+  </table>
+  <p class="formula">Conteo físico = suma de lo contado en todas las áreas (Hoja 2) &nbsp;|&nbsp; Ingresos = suma de la Hoja 3 por código &nbsp;|&nbsp; Stock teórico = Inv. inicial + Ingresos − Salidas − Merma &nbsp;|&nbsp; Diferencia = Conteo físico − Stock teórico &nbsp;|&nbsp; Venc. más próximo: anota el del stock anterior; si una guía vence antes, aparece debajo.</p>
+
+  <section class="resumen">
+    <div class="kpi"><b id="kTot">0</b><span>Total de ítems</span></div>
+    <div class="kpi"><b id="kCon">0</b><span>Ítems contados</span></div>
+    <div class="kpi r"><b id="kBajo">0</b><span>Bajo stock mínimo</span></div>
+    <div class="kpi a"><b id="kDif">0</b><span>Con diferencia</span></div>
+    <div class="kpi r"><b id="kVen">0</b><span>Vencidos / vencen en ≤3 días</span></div>
+    <div class="leyenda">
+      <div><i class="sw" style="background:var(--badbg);border:1px solid var(--bad)"></i>Conteo bajo el mínimo, faltante o producto vencido</div>
+      <div><i class="sw" style="background:var(--warnbg);border:1px solid var(--warn)"></i>Sobrante o vencimiento en 3 días o menos</div>
+      <div><i class="sw" style="background:#fffdf6;border:1px solid var(--line)"></i>Celdas que llena el almacenero</div>
+    </div>
+  </section>
+
+  <section class="pie">
+    <div class="caja">
+      <h3>Recordatorios BPM</h3>
+      <ul>
+        <li><b>PEPS / FIFO:</b> lo primero que entra es lo primero que sale. Poner adelante lo más antiguo y revisar fechas en cada conteo.</li>
+        <li><b>Cadena de frío:</b> refrigerados de 0 a 5 °C y congelados a −18 °C o menos. Registrar temperaturas y no volver a congelar lo descongelado.</li>
+        <li><b>Pollo crudo:</b> en la parte baja de la cámara y separado de la ensalada, las cremas y todo lo listo para consumir.</li>
+        <li><b>Rotulado:</b> producto, fecha de ingreso o elaboración, vencimiento y responsable. Al abrir un envase, anotar la fecha de apertura.</li>
+        <li><b>Almacén seco:</b> sobre tarimas separadas del piso y de la pared, sin productos de limpieza al lado. El GLP va fuera del almacén, en un área ventilada.</li>
+      </ul>
+    </div>
+    <div class="caja">
+      <h3>Observaciones generales / acciones correctivas</h3>
+      <textarea id="obsgen"></textarea>
+    </div>
+  </section>
+
+  <section class="firmas">
+    <div class="firma"><div class="linea"></div><b>Almacenero</b>Elaboró<span>Nombre: ______________________</span></div>
+    <div class="firma"><div class="linea"></div><b>Jefe de cocina</b>Revisó<span>Nombre: ______________________</span></div>
+    <div class="firma"><div class="linea"></div><b>Administrador</b>Aprobó<span>Nombre: ______________________</span></div>
+  </section>
+</main>
+
+<!-- ======================= HOJA 2: CONTEO POR ÁREAS ======================= -->
+<main class="hoja" id="hAre">
+  <header class="cab">
+    <div class="logo" aria-label="Logo">G5</div>
+    <div class="titulo">
+      <h1>POLLERÍA GRUPO 5</h1>
+      <p>Conteo físico por áreas – secuencia de inventario</p>
+    </div>
+    <table class="codigo">
+      <tr><td>Código</td><td>ALM-FOR-04</td></tr>
+      <tr><td>Versión</td><td>01</td></tr>
+      <tr><td>Referencia</td><td>RM 822-2018/MINSA</td></tr>
+    </table>
+  </header>
+
+  <div class="a-info">
+    <span>Fecha: <b id="aFecha">—</b></span><span>Turno: <b id="aTurno">—</b></span><span>Sede: <b id="aSede">—</b></span>
+    <span class="a-res" id="aResumen"></span>
+  </div>
+  <nav class="secuencia" id="secuencia" aria-label="Secuencia de conteo"></nav>
+  <p class="formula">Recorre las áreas en este orden y cuenta solo lo que está físicamente en cada una. Un mismo insumo puede estar en varias áreas: el total se suma solo y pasa al "Conteo físico" de la Hoja 1. Si un insumo no está en el área, pon 0 para que el área quede completa. La fecha, el turno y la sede se toman de la Hoja 1.</p>
+
+  <div id="areasCuerpo"></div>
+
+  <section class="firmas">
+    <div class="firma"><div class="linea"></div><b>Contó</b>Almacenero<span>Nombre: ______________________</span></div>
+    <div class="firma"><div class="linea"></div><b>Verificó</b>Jefe de cocina<span>Nombre: ______________________</span></div>
+    <div class="firma"><div class="linea"></div><b>Aprobó</b>Administrador<span>Nombre: ______________________</span></div>
+  </section>
+</main>
+
+<!-- ======================= HOJA 3: INGRESOS ======================= -->
+<main class="hoja" id="hIng">
+  <header class="cab">
+    <div class="logo" aria-label="Logo">G5</div>
+    <div class="titulo">
+      <h1>POLLERÍA GRUPO 5</h1>
+      <p>Registro de ingreso de mercadería y vencimientos</p>
+    </div>
+    <table class="codigo">
+      <tr><td>Código</td><td>ALM-FOR-02</td></tr>
+      <tr><td>Versión</td><td>01</td></tr>
+      <tr><td>Referencia</td><td>RM 822-2018/MINSA</td></tr>
+    </table>
+  </header>
+
+  <section class="datos">
+    <label>Sede (recepción)<input id="sede2" type="text" maxlength="80"></label>
+    <label>Periodo del<input id="desde2" type="date"></label>
+    <label>Al<input id="hasta2" type="date"></label>
+    <label>Responsable de recepción<input id="resp2" type="text"></label>
+    <label>N.º de formato<input id="nform2" type="text"></label>
+  </section>
+
+  <table class="inv">
+    <colgroup>
+      <col style="width:3%"><col style="width:7.5%"><col style="width:10%"><col style="width:8%">
+      <col style="width:17%"><col style="width:4%"><col style="width:5.5%"><col style="width:7%">
+      <col style="width:8%"><col style="width:5%"><col style="width:5%"><col style="width:5.5%">
+      <col style="width:7.5%"><col style="width:7%">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>N.º</th><th>Fecha de ingreso</th><th>Proveedor</th><th>N.º guía / factura</th>
+        <th>Insumo</th><th>Unidad</th><th>Cantidad</th><th>Lote</th>
+        <th>Fecha de venc.</th><th class="calc">Días p/ vencer</th><th>T° recep. (°C)</th><th>Conforme (Sí/No)</th>
+        <th>Recibió</th><th>Observaciones</th>
+      </tr>
+    </thead>
+    <tbody id="cuerpo2"></tbody>
+  </table>
+  <div class="acciones">
+    <button type="button" id="btnFilas">+ Agregar 5 filas</button>
+  </div>
+  <p class="formula">Registra una fila por cada guía o lote. Si el mismo insumo llega en 2 guías con distinta fecha de vencimiento, usa 2 filas. Las cantidades se suman solas en la columna "Ingresos" de la Hoja 1. T° fuera de rango: refrigerado &gt; 5 °C o congelado &gt; −18 °C.</p>
+
+  <h2 class="sub">Lotes por insumo – orden de uso PEPS</h2>
+  <table class="inv lotes">
+    <colgroup><col style="width:6%"><col style="width:18%"><col style="width:6%"><col style="width:8%"><col style="width:62%"></colgroup>
+    <thead><tr><th>Código</th><th>Insumo</th><th>N.º lotes</th><th class="calc">Total ingresado</th><th>Lotes (el resaltado se usa primero)</th></tr></thead>
+    <tbody id="cuerpoLotes"></tbody>
+  </table>
+
+  <section class="resumen">
+    <div class="kpi"><b id="iReg">0</b><span>Ingresos registrados</span></div>
+    <div class="kpi"><b id="iIns">0</b><span>Insumos distintos</span></div>
+    <div class="kpi a"><b id="iMulti">0</b><span>Insumos con 2 o más lotes</span></div>
+    <div class="kpi r"><b id="iVen">0</b><span>Lotes vencidos / ≤3 días</span></div>
+    <div class="kpi r"><b id="iNC">0</b><span>No conformes / T° fuera de rango</span></div>
+    <div class="leyenda">
+      <div><i class="sw" style="background:#fbf1ea;border:1px solid var(--acc)"></i>Lote que se debe usar primero (vence antes)</div>
+      <div><i class="sw" style="background:var(--warnbg);border:1px solid var(--warn)"></i>Vence en 3 días o menos</div>
+      <div><i class="sw" style="background:var(--badbg);border:1px solid var(--bad)"></i>Vencido, no conforme o T° fuera de rango</div>
+    </div>
+  </section>
+
+  <section class="pie">
+    <div class="caja">
+      <h3>Recordatorios BPM en la recepción</h3>
+      <ul>
+        <li><b>Temperatura:</b> medir al recibir. Refrigerados (pollo, verduras) hasta 5 °C y congelados a −18 °C o menos. Si está fuera de rango, rechazar o anotar la acción tomada.</li>
+        <li><b>Revisión:</b> envases enteros y limpios, rótulo con registro sanitario, lote y fecha de vencimiento. Pollo con color, olor y textura normales.</li>
+        <li><b>Vencimiento:</b> no recibir productos vencidos ni con vida útil muy corta para el consumo previsto.</li>
+        <li><b>Rapidez:</b> pasar los refrigerados y congelados a la cámara apenas se reciben.</li>
+        <li><b>PEPS:</b> el lote nuevo va detrás o debajo del anterior. Rotular el lote nuevo con su fecha de ingreso.</li>
+      </ul>
+    </div>
+    <div class="caja">
+      <h3>Observaciones / productos rechazados</h3>
+      <textarea id="obsgen2"></textarea>
+    </div>
+  </section>
+
+  <section class="firmas">
+    <div class="firma"><div class="linea"></div><b>Almacenero</b>Recibió<span>Nombre: ______________________</span></div>
+    <div class="firma"><div class="linea"></div><b>Jefe de cocina</b>Verificó<span>Nombre: ______________________</span></div>
+    <div class="firma"><div class="linea"></div><b>Administrador</b>Aprobó<span>Nombre: ______________________</span></div>
+  </section>
+</main>
+
+<!-- ======================= REPORTE DE VENCIMIENTOS ======================= -->
+<main class="hoja hist" id="hVen">
+  <header class="cab">
+    <div class="logo" aria-label="Logo">G5</div>
+    <div class="titulo">
+      <h1>POLLERÍA GRUPO 5</h1>
+      <p>Reporte de vencimientos próximos</p>
+    </div>
+    <table class="codigo">
+      <tr><td>Código</td><td>ALM-FOR-05</td></tr>
+      <tr><td>Versión</td><td>01</td></tr>
+      <tr><td>Referencia</td><td>RM 822-2018/MINSA</td></tr>
+    </table>
+  </header>
+
+  <div class="a-info">
+    <span>Fecha de referencia: <b id="vRef">—</b></span><span>Turno: <b id="vTurno">—</b></span><span>Sede: <b id="vSede">—</b></span>
+    <span class="a-res" id="vFiltroTxt"></span>
+  </div>
+
+  <div class="hbar">
+    <label>Mostrar
+      <select id="vRango">
+        <option value="7">Vencidos y próximos 7 días</option>
+        <option value="15" selected>Vencidos y próximos 15 días</option>
+        <option value="30">Vencidos y próximos 30 días</option>
+        <option value="todo">Todos los lotes con fecha</option>
+      </select>
+    </label>
+    <label>Almacenamiento
+      <select id="vAlm">
+        <option value="">Todos</option><option>Seco</option><option>Refrigerado</option><option>Congelado</option>
+      </select>
+    </label>
+    <span class="esp"></span>
+    <button type="button" id="btnVenXls">Exportar reporte a Excel</button>
+  </div>
+
+  <section class="resumen">
+    <div class="kpi r"><b id="vK0">0</b><span>Vencidos</span></div>
+    <div class="kpi a"><b id="vK1">0</b><span>Vencen en 0 a 3 días</span></div>
+    <div class="kpi a"><b id="vK2">0</b><span>Vencen en 4 a 7 días</span></div>
+    <div class="kpi"><b id="vK3">0</b><span>Vencen en 8 a 15 días</span></div>
+    <div class="kpi"><b id="vKt">0</b><span>Lotes con fecha registrada</span></div>
+    <div class="leyenda">
+      <div><span class="chip r">Vencido</span> retirar y registrar merma</div>
+      <div><span class="chip a">0 a 3 días</span> usar primero · <span class="chip y">4 a 7 días</span> poner adelante</div>
+      <div><span class="chip">8 a 15 días</span> vigilar · <span class="chip ok">Más de 15 días</span> sin acción</div>
+    </div>
+  </section>
+
+  <table class="inv venc-t">
+    <colgroup>
+      <col style="width:9%"><col style="width:7.5%"><col style="width:5%"><col style="width:6%"><col style="width:16%">
+      <col style="width:7.5%"><col style="width:13%"><col style="width:12%"><col style="width:6%"><col style="width:6%"><col style="width:12%">
+    </colgroup>
+    <thead><tr><th>Estado</th><th>Fecha de venc.</th><th>Días</th><th>Código</th><th>Insumo</th><th>Almacena&shy;miento</th><th>Dónde buscarlo</th><th>Origen (guía / lote)</th><th>Cantidad del lote</th><th>Stock contado</th><th>Acción sugerida</th></tr></thead>
+    <tbody id="cuerpoVen"></tbody>
+  </table>
+  <p class="formula">Los días se cuentan desde la fecha del inventario de la Hoja 1. Se incluye cada guía o lote de la Hoja 3 y el vencimiento del stock anterior anotado en la Hoja 1. La "cantidad del lote" es lo que ingresó con esa guía. Revisa físicamente cuánto queda, porque parte del lote puede haberse usado.</p>
+
+  <section class="firmas">
+    <div class="firma"><div class="linea"></div><b>Almacenero</b>Elaboró<span>Nombre: ______________________</span></div>
+    <div class="firma"><div class="linea"></div><b>Jefe de cocina</b>Revisó<span>Nombre: ______________________</span></div>
+    <div class="firma"><div class="linea"></div><b>Administrador</b>Aprobó<span>Nombre: ______________________</span></div>
+  </section>
+</main>
+
+<!-- ======================= HISTORIAL ======================= -->
+<main class="hoja hist" id="hHist">
+  <header class="cab">
+    <div class="logo" aria-label="Logo">G5</div>
+    <div class="titulo">
+      <h1>POLLERÍA GRUPO 5</h1>
+      <p>Historial de inventarios guardados</p>
+    </div>
+    <div></div>
+  </header>
+
+  <div class="hbar">
+    <label>Filtrar por mes<input id="hMes" type="month"></label>
+    <span class="esp"></span>
+    <button type="button" id="btnMesCsv">Exportar mes a Excel</button>
+    <button type="button" id="btnRespaldo">Copia de seguridad (.json)</button>
+    <button type="button" id="btnImportar" class="solo-admin">Importar copia</button>
+    <button type="button" id="btnCfgBD" class="solo-admin">Conexión Sheets (Make)</button>
+    <button type="button" id="btnPlantilla">Plantilla Google Sheets</button>
+    <input type="file" id="hFile" accept=".json,application/json" hidden>
+  </div>
+  <div id="hCount"></div>
+
+  <table class="inv">
+    <colgroup>
+      <col style="width:9%"><col style="width:8%"><col style="width:13%"><col style="width:14%">
+      <col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:7%">
+      <col style="width:11%"><col style="width:17%">
+    </colgroup>
+    <thead>
+      <tr><th>Fecha</th><th>Turno</th><th>Sede</th><th>Responsable</th><th>Ítems contados</th><th>Bajo mín.</th><th>Con diferencia</th><th>Por vencer</th><th>Guardado el</th><th>Acciones</th></tr>
+    </thead>
+    <tbody id="cuerpoHist"></tbody>
+  </table>
+  <p class="formula">Cada inventario se guarda en la base de datos por sede + fecha + turno, junto con su conteo por áreas (Hoja 2) y sus ingresos (Hoja 3), y lo ven todos los usuarios desde cualquier equipo. Toda corrección pide el motivo y queda en la bitácora. Solo un administrador puede eliminar. "Exportar mes a Excel" baja todos los inventarios del mes filtrado en un solo archivo. "Importar copia" carga a la base de datos los respaldos .json del formato anterior.</p>
+</main>
+
+<!-- ======================= BITÁCORA ======================= -->
+<main class="hoja hist" id="hBit">
+  <header class="cab">
+    <div class="logo" aria-label="Logo">G5</div>
+    <div class="titulo">
+      <h1>POLLERÍA GRUPO 5</h1>
+      <p>Bitácora de almacén</p>
+    </div>
+    <table class="codigo">
+      <tr><td>Código</td><td>ALM-FOR-03</td></tr>
+      <tr><td>Versión</td><td>01</td></tr>
+      <tr><td>Referencia</td><td>RM 822-2018/MINSA</td></tr>
+    </table>
+  </header>
+
+  <section class="nota-form">
+    <label>Tipo de novedad
+      <select id="bTipo">
+        <option>Novedad del turno</option><option>Incidencia</option><option>Reclamo a proveedor</option>
+        <option>Producto rechazado</option><option>Mantenimiento / equipos</option><option>Otro</option>
+      </select>
+    </label>
+    <label>Detalle<input id="bDet" type="text" maxlength="300" placeholder="Ej.: la cámara de refrigeración marcó 7 °C a las 15:00; se llamó a mantenimiento"></label>
+    <label>Registrado por<input id="bPor" type="text" maxlength="60"></label>
+    <button type="button" id="btnNota">Agregar a la bitácora</button>
+  </section>
+
+  <div class="hbar">
+    <label>Mes<input id="bMes" type="month"></label>
+    <label>Ver
+      <select id="bVer">
+        <option value="todo">Todo</option>
+        <option value="manual">Solo novedades del personal</option>
+        <option value="sistema">Solo acciones del formato</option>
+        <option value="alertas">Solo alertas (correcciones, desbloqueos, eliminaciones)</option>
+      </select>
+    </label>
+    <span class="esp"></span>
+    <button type="button" id="btnBitCsv">Exportar bitácora a Excel</button>
+  </div>
+  <div id="bCount"></div>
+
+  <table class="inv bit">
+    <colgroup><col style="width:12%"><col style="width:14%"><col style="width:18%"><col style="width:42%"><col style="width:14%"></colgroup>
+    <thead><tr><th>Fecha y hora</th><th>Tipo</th><th>Inventario</th><th>Detalle</th><th>Usuario</th></tr></thead>
+    <tbody id="cuerpoBit"></tbody>
+  </table>
+  <p class="formula">La bitácora anota sola cada acción sobre los inventarios: guardados, aperturas, desbloqueos, correcciones con su motivo, eliminaciones, envíos a la base de datos, exportaciones e importaciones. Se guarda en la base de datos con la hora del servidor y el usuario que hizo la acción. Ningún registro se puede editar ni borrar. Se incluye en la copia de seguridad.</p>
+</main>
+
+<!-- ======================= ADMINISTRACIÓN (solo admin) ======================= -->
+<main class="hoja hist adm" id="hAdm">
+  <header class="cab">
+    <div class="logo" aria-label="Logo">G5</div>
+    <div class="titulo">
+      <h1>POLLERÍA GRUPO 5</h1>
+      <p>Administración: usuarios, sedes, insumos y conexiones</p>
+    </div>
+    <div></div>
+  </header>
+
+  <h2 class="sub">Usuarios</h2>
+  <p class="formula">Cada persona se registra desde la pantalla de ingreso y queda inactiva hasta que la actives aquí. <b>Admin:</b> todo, incluso eliminar. <b>Editor</b> (almacenero): registra y corrige inventarios con motivo. <b>Lector:</b> solo consulta y exporta. Siempre debe quedar un admin activo.</p>
+  <table class="inv">
+    <colgroup><col style="width:26%"><col style="width:26%"><col style="width:13%"><col style="width:8%"><col style="width:12%"><col style="width:15%"></colgroup>
+    <thead><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Activo</th><th>Registrado</th><th>Acciones</th></tr></thead>
+    <tbody id="admUsu"></tbody>
+  </table>
+
+  <h2 class="sub">Sedes</h2>
+  <section class="nota-form">
+    <label>Nueva sede<input id="nsNom" type="text" maxlength="80" placeholder="Ej.: Grupo 5 – San Miguel"></label>
+    <label>Dirección<input id="nsDir" type="text" maxlength="200"></label>
+    <button type="button" id="btnSede">Agregar sede</button>
+  </section>
+  <table class="inv">
+    <colgroup><col style="width:30%"><col style="width:38%"><col style="width:8%"><col style="width:10%"><col style="width:14%"></colgroup>
+    <thead><tr><th>Sede</th><th>Dirección</th><th>Activa</th><th>Inventarios</th><th>Acciones</th></tr></thead>
+    <tbody id="admSed"></tbody>
+  </table>
+
+  <h2 class="sub">Insumos</h2>
+  <section class="nota-form">
+    <label>Categoría<select id="niCat"></select></label>
+    <label>Nombre del insumo<input id="niNom" type="text" maxlength="120"></label>
+    <label>Unidad<select id="niU"></select></label>
+    <label>Almacenamiento<select id="niT"></select></label>
+    <label>Stock mínimo<input id="niMin" type="number" min="0" step="any"></label>
+    <label class="ancho">Áreas donde se cuenta<span class="areas-chk" id="niAreas"></span></label>
+    <button type="button" id="btnInsumo">Agregar insumo</button>
+  </section>
+  <table class="inv">
+    <colgroup><col style="width:6%"><col style="width:11%"><col style="width:22%"><col style="width:6%"><col style="width:9%"><col style="width:7%"><col style="width:23%"><col style="width:5%"><col style="width:11%"></colgroup>
+    <thead><tr><th>Código</th><th>Categoría</th><th>Insumo</th><th>Unidad</th><th>Almacena&shy;miento</th><th>Stock mín.</th><th>Áreas donde se cuenta</th><th>Activo</th><th>Acciones</th></tr></thead>
+    <tbody id="admIns"></tbody>
+  </table>
+  <p class="formula">El código se crea solo con el prefijo de la categoría. Un insumo que ya se usó en un inventario no se puede eliminar: desactívalo y dejará de aparecer en los inventarios nuevos, pero se conserva en los antiguos. Los cambios del catálogo se ven en las hojas al recargar la página.</p>
+
+  <h2 class="sub">Conexión con Google Sheets (Make)</h2>
+  <section class="nota-form">
+    <label>URL del webhook de Make<input id="cfgUrl" type="text" placeholder="https://hook.us2.make.com/…"></label>
+    <label>API key (opcional)<input id="cfgKey" type="password" autocomplete="off"></label>
+    <button type="button" id="btnCfgGuardar">Guardar conexión</button>
+  </section>
+  <p class="formula">El botón "Enviar a Sheets" guarda el inventario en la base de datos y además lo envía a Google Sheets por este webhook. La conexión es la misma para todos los equipos.</p>
+</main>
+
+<!-- ======================= INGRESO ======================= -->
+<div class="login" id="login">
+  <div class="login-box">
+    <div class="logo" aria-label="Logo">G5</div>
+    <h1>POLLERÍA GRUPO 5</h1>
+    <p class="sub">Inventario de insumos</p>
+    <div id="lgForm">
+      <label id="lgNomL" hidden>Nombre y apellido<input id="lgNombre" type="text" maxlength="80" autocomplete="name"></label>
+      <label>Correo<input id="lgCorreo" type="email" autocomplete="username"></label>
+      <label>Contraseña<input id="lgClave" type="password" autocomplete="current-password"></label>
+      <button type="button" id="lgBtn">Ingresar</button>
+      <a href="#" id="lgModo">¿No tienes cuenta? Regístrate</a>
+      <a href="#" id="lgOlvido">Olvidé mi contraseña</a>
+    </div>
+    <button type="button" id="lgSalir" hidden>Salir</button>
+    <p id="lgMsg">Conectando…</p>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden><div class="caja-m"><p id="mTxt"></p><input id="mIn" class="m-in" hidden autocomplete="off"><div id="mBtns"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+/* ===== Catálogo: se carga desde Supabase al ingresar (tablas categorias, insumos, insumo_areas, areas) ===== */
+let CATS = [];   // [{id, nombre, pref, items:[{cod, nombre, u, t, min, areas:[...]}]}]
+let AREAS = [];  // [{id, nombre}] en el orden de la secuencia de conteo
+let AREA_N = {};
+const ALM = {S:"Seco", R:"Refrigerado", C:"Congelado"};
+const KEY = "inventario-grupo5", KEY2 = "ingresos-grupo5";
+const KEYH = "historial-grupo5", KEYP = "clave-grupo5", KEYM = "modo-grupo5", KEYB = "bitacora-grupo5", KEYW = "webhook-grupo5";
+const ULT = {calc:{}, res:{}, areas:{}};
+let SUCIO = false;
+let MODO = {id:null, bloqueado:false, autorizado:false};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ===== Utilidades ===== */
+const num = v => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? null : n; };
+const fmt = n => n.toLocaleString("es-PE", {maximumFractionDigits:2});
+const fd  = s => s ? s.split("-").reverse().join("/") : "";
+const $   = id => document.getElementById(id);
+function fechaRef(){
+  const f = $("fecha").value;
+  const d = f ? new Date(f + "T00:00") : new Date();
+  d.setHours(0,0,0,0); return d;
+}
+const diasA = (s, ref) => Math.round((new Date(s + "T00:00") - ref) / 864e5);
+
+/* ===== Catálogo indexado por código (se arma con lo que viene de Supabase) ===== */
+let COD = {}, COD_TODOS = {}, OPTS = '<option value=""></option>', CAT_DE = {};
+const cuerpo = $("cuerpo");
+
+function construir(){
+  COD = {}; OPTS = '<option value=""></option>';
+  CATS.forEach(cat => {
+    if (!cat.items.length) return;
+    OPTS += `<optgroup label="${esc(cat.nombre)}">`;
+    cat.items.forEach(it => {
+      COD[it.cod] = it;
+      OPTS += `<option value="${it.cod}">${it.cod} · ${esc(it.nombre)}</option>`;
+    });
+    OPTS += `</optgroup>`;
+  });
+  CAT_DE = Object.fromEntries(CATS.map(c => [c.pref, c.nombre]));
+  DET_COLS = [...DET_BASE, ...AREAS.map(colArea), "venc_mas_proximo", "observaciones"];
+
+  /* HOJA 1: tabla de inventario */
+  let html = "", ci = 0;
+  CATS.forEach(cat => {
+    if (!cat.items.length) return;
+    html += `<tr class="cat"><td colspan="14">${++ci}. ${esc(cat.nombre)} <span>(${cat.items.length} ítems)</span></td></tr>`;
+    cat.items.forEach(it => {
+      const cod = it.cod;
+      const n = k => `<input id="${cod}_${k}" data-k="${k}" type="number" step="any" min="0" inputmode="decimal">`;
+      html += `<tr class="item" data-cod="${cod}">
+      <td class="c cod">${cod}</td>
+      <td>${esc(it.nombre)}<span class="tag">BAJO MÍN.</span></td>
+      <td class="c">${esc(it.u)}</td>
+      <td class="c"><span class="alm ${it.t}">${ALM[it.t]}</span></td>
+      <td><input id="${cod}_min" data-k="min" type="number" step="any" min="0" value="${it.min}"></td>
+      <td class="in">${n("ini")}</td>
+      <td class="calc ing"></td>
+      <td class="in">${n("sal")}</td>
+      <td class="in">${n("mer")}</td>
+      <td class="calc teo"></td>
+      <td class="calc fis"><input id="${cod}_fis" data-k="fis" type="number" readonly tabindex="-1" title="Se calcula con la hoja Conteo por áreas"></td>
+      <td class="calc dif"></td>
+      <td class="in ven"><input id="${cod}_ven" data-k="ven" type="date"><small class="vg"></small></td>
+      <td class="in"><input id="${cod}_obs" data-k="obs" class="t" type="text" maxlength="90"></td>
+    </tr>`;
+    });
+  });
+  cuerpo.innerHTML = html || `<tr><td colspan="14" class="vacio-msg">No hay insumos activos. Agrégalos en Administración.</td></tr>`;
+
+  /* HOJA 2: conteo por áreas */
+  $("secuencia").innerHTML = AREAS.map((a, i) => `<a class="paso" id="paso_${a.id}" href="#" data-ir="${a.id}"><b>${i+1}</b>${esc(a.nombre)}<small id="pprog_${a.id}"></small></a>`).join('<span class="flecha">→</span>');
+  $("areasCuerpo").innerHTML = AREAS.map((a, ai) => {
+    const items = Object.keys(COD).filter(cod => COD[cod].areas.includes(a.id));
+    const filas = items.map((cod, i) => {
+      const it = COD[cod];
+      const otras = it.areas.filter(x => x !== a.id).map(x => AREA_N[x]).join(", ");
+      return `<tr>
+      <td class="c">${i+1}</td><td class="c cod">${cod}</td><td>${esc(it.nombre)}</td><td class="c">${esc(it.u)}</td>
+      <td class="c"><span class="alm ${it.t}">${ALM[it.t]}</span></td>
+      <td class="in"><input id="${cod}_a_${a.id}" data-a="${a.id}" data-cod="${cod}" type="number" step="any" min="0" inputmode="decimal"></td>
+      <td class="calc tot" data-cod="${cod}"></td>
+      <td class="otras">${esc(otras) || "—"}</td>
+    </tr>`;
+    }).join("");
+    return `<section class="area" id="area_${a.id}">
+    <div class="area-cab">
+      <h3>${ai+1}. ${esc(a.nombre)} <span>(${items.length} ítems)</span></h3>
+      <span class="prog" id="prog_${a.id}"></span>
+      <label>Contó<input id="area_${a.id}_resp" type="text" maxlength="80"></label>
+      <label>Hora inicio<input id="area_${a.id}_hi" type="time"></label>
+      <label>Hora fin<input id="area_${a.id}_hf" type="time"></label>
+    </div>
+    <table class="inv">
+      <colgroup><col style="width:4%"><col style="width:7%"><col style="width:27%"><col style="width:6%"><col style="width:9%"><col style="width:11%"><col style="width:11%"><col style="width:25%"></colgroup>
+      <thead><tr><th>N.º</th><th>Código</th><th>Insumo</th><th>Unidad</th><th>Almacena&shy;miento</th><th>Cantidad contada en esta área</th><th class="calc">Total del insumo (todas las áreas)</th><th>También se cuenta en</th></tr></thead>
+      <tbody>${filas}</tbody>
+    </table>
+  </section>`;
+  }).join("");
+}
+$("secuencia").addEventListener("click", e => {
+  const p = e.target.closest("[data-ir]"); if (!p) return;
+  e.preventDefault();
+  $("area_" + p.dataset.ir).scrollIntoView({behavior:"smooth", block:"start"});
+});
+
+function calcAreas(){
+  const tot = {}, det = {}, prog = {};
+  AREAS.forEach(a => prog[a.id] = {n:0, ok:0});
+  document.querySelectorAll("#hAre input[data-a]").forEach(inp => {
+    const cod = inp.dataset.cod, a = inp.dataset.a, v = num(inp.value);
+    prog[a].n++;
+    if (v === null) return;
+    prog[a].ok++;
+    tot[cod] = (tot[cod] || 0) + v;
+    (det[cod] = det[cod] || []).push(AREA_N[a] + ": " + fmt(v));
+  });
+  Object.keys(COD).forEach(cod => {
+    const f = $(cod + "_fis");
+    if (tot[cod] !== undefined){ f.value = String(Math.round(tot[cod]*100)/100); f.dataset.auto = "1"; }
+    else if (f.dataset.auto === "1"){ f.value = ""; delete f.dataset.auto; }
+    const t = tot[cod] !== undefined ? fmt(Math.round(tot[cod]*100)/100) + " " + COD[cod].u : "";
+    document.querySelectorAll(`#hAre td.tot[data-cod="${cod}"]`).forEach(td => td.textContent = t);
+  });
+  ULT.areas = det;
+  let completas = 0;
+  AREAS.forEach(a => {
+    const p = prog[a.id], ok = p.n > 0 && p.ok === p.n;
+    if (ok) completas++;
+    $("prog_" + a.id).textContent = `${p.ok}/${p.n} contados`;
+    $("prog_" + a.id).className = "prog" + (ok ? " ok" : p.ok ? " en" : "");
+    $("pprog_" + a.id).textContent = `${p.ok}/${p.n}`;
+    $("paso_" + a.id).className = "paso" + (ok ? " ok" : p.ok ? " en" : "");
+  });
+  const conAlgo = Object.keys(tot).length;
+  $("aResumen").textContent = `Áreas completas: ${completas} de ${AREAS.length} · Insumos con conteo: ${conAlgo} de ${Object.keys(COD).length}`;
+  $("aFecha").textContent = fd($("fecha").value) || "—";
+  $("aTurno").textContent = $("turno").value || "—";
+  $("aSede").textContent = sedeNombre() || "—";
+}
+
+/* ===== HOJA 2: datos y filas ===== */
+const CAMPOS = ["f","prov","guia","cod","cant","lote","ven","temp","conf","rec","obs"];
+let ING = [];
+const filaVacia = () => Object.fromEntries(CAMPOS.map(c => [c, ""]));
+const cuerpo2 = $("cuerpo2");
+
+function renderIng(){
+  cuerpo2.innerHTML = ING.map((r, i) => `<tr class="ing-row" data-r="${i}">
+    <td class="c nro">${i+1}<button type="button" class="del" title="Quitar fila">×</button></td>
+    <td class="in"><input data-f="f" type="date"></td>
+    <td class="in"><input data-f="prov" class="t" type="text"></td>
+    <td class="in"><input data-f="guia" class="t" type="text"></td>
+    <td class="in"><select data-f="cod">${OPTS}</select></td>
+    <td class="c u"></td>
+    <td class="in"><input data-f="cant" type="number" step="any" min="0" inputmode="decimal"></td>
+    <td class="in"><input data-f="lote" class="t" type="text"></td>
+    <td class="in ven"><input data-f="ven" type="date"></td>
+    <td class="calc dias"></td>
+    <td class="in temp"><input data-f="temp" type="number" step="any" inputmode="decimal"></td>
+    <td class="in conf"><select data-f="conf"><option value=""></option><option>Sí</option><option>No</option></select></td>
+    <td class="in"><input data-f="rec" class="t" type="text"></td>
+    <td class="in"><input data-f="obs" class="t" type="text"></td>
+  </tr>`).join("");
+  cuerpo2.querySelectorAll("tr").forEach((tr, i) => {
+    CAMPOS.forEach(c => { tr.querySelector(`[data-f="${c}"]`).value = ING[i][c] || ""; });
+  });
+}
+function leerIng(){
+  cuerpo2.querySelectorAll("tr").forEach((tr, i) => {
+    CAMPOS.forEach(c => { ING[i][c] = tr.querySelector(`[data-f="${c}"]`).value; });
+  });
+}
+
+/* ===== Cálculos ===== */
+function agregarIngresos(ref){
+  const ag = {};
+  ING.forEach(r => {
+    if (!r.cod) return;
+    const a = ag[r.cod] || (ag[r.cod] = {total:0, lotes:[]});
+    const c = num(r.cant);
+    if (c !== null) a.total += c;
+    a.lotes.push(r);
+  });
+  Object.values(ag).forEach(a => a.lotes.sort((x, y) => (x.ven || "9999") < (y.ven || "9999") ? -1 : 1));
+  return ag;
+}
+
+function calcFila(tr, ref, ag){
+  const cod = tr.dataset.cod, a = ag[cod];
+  const g = k => num(tr.querySelector(`[data-k="${k}"]`).value);
+  const min=g("min"), ini=g("ini"), sal=g("sal"), mer=g("mer"), fis=g("fis");
+  const ing = a && a.total ? Math.round(a.total*100)/100 : null;
+  tr.querySelector(".ing").textContent = ing === null ? "" : fmt(ing);
+
+  const hayMov = [ini,ing,sal,mer].some(v => v !== null);
+  const teo = hayMov ? Math.round(((ini||0)+(ing||0)-(sal||0)-(mer||0))*100)/100 : null;
+  tr.querySelector(".teo").textContent = teo === null ? "" : fmt(teo);
+
+  const tdDif = tr.querySelector(".dif");
+  const dif = (fis !== null && teo !== null) ? Math.round((fis - teo)*100)/100 : null;
+  tdDif.textContent = dif === null ? "" : (dif > 0 ? "+" : "") + fmt(dif);
+  tdDif.classList.toggle("neg", dif !== null && dif < 0);
+  tdDif.classList.toggle("pos", dif !== null && dif > 0);
+
+  const bajo = fis !== null && min !== null && fis < min;
+  tr.classList.toggle("bajo", bajo);
+
+  /* Vencimiento: el del stock anterior (manual) vs. el más próximo de las guías */
+  const inVen = tr.querySelector('[data-k="ven"]'), tdVen = inVen.parentNode, vg = tdVen.querySelector(".vg");
+  inVen.classList.toggle("vacio", !inVen.value);
+  const venGuia = a ? (a.lotes.find(l => l.ven) || {}).ven : "";
+  vg.textContent = (venGuia && (!inVen.value || venGuia < inVen.value)) ? "Guía: " + fd(venGuia) : "";
+  const efectiva = [inVen.value, venGuia].filter(Boolean).sort()[0];
+  tdVen.classList.remove("prox","venc");
+  let alertaVen = false;
+  if (efectiva){
+    const d = diasA(efectiva, ref);
+    if (d < 0){ tdVen.classList.add("venc"); alertaVen = true; }
+    else if (d <= 3){ tdVen.classList.add("prox"); alertaVen = true; }
+  }
+  return {contado: fis !== null, bajo, dif: !!dif, ven: alertaVen, vIng: ing, vTeo: teo, vDif: dif, vVen: efectiva || ""};
+}
+
+function calcIng(ref){
+  let reg = 0, ven = 0, nc = 0;
+  cuerpo2.querySelectorAll("tr").forEach((tr, i) => {
+    const r = ING[i], item = COD[r.cod];
+    const conDatos = CAMPOS.some(c => r[c] !== "");
+    if (r.cod && num(r.cant) !== null) reg++;
+    tr.querySelector(".u").textContent = item ? item.u : "";
+    const tIn = tr.querySelector('[data-f="temp"]');
+    tIn.placeholder = item && item.t === "S" ? "N/A" : "";
+    tr.querySelector('[data-f="f"]').classList.toggle("vacio", !r.f);
+    tr.querySelector('[data-f="ven"]').classList.toggle("vacio", !r.ven);
+
+    const tdD = tr.querySelector(".dias"), tdV = tr.querySelector(".ven");
+    tdD.classList.remove("prox","venc"); tdV.classList.remove("prox","venc");
+    tdD.textContent = "";
+    if (r.ven){
+      const d = diasA(r.ven, ref);
+      tdD.textContent = d;
+      const cl = d < 0 ? "venc" : d <= 3 ? "prox" : "";
+      if (cl){ tdD.classList.add(cl); tdV.classList.add(cl); ven++; }
+    }
+    const t = num(r.temp);
+    const tMal = item && t !== null && ((item.t === "R" && t > 5) || (item.t === "C" && t > -18));
+    tr.querySelector(".temp").classList.toggle("alerta", !!tMal);
+    const noConf = r.conf === "No";
+    tr.querySelector(".conf").classList.toggle("alerta", noConf);
+    if (conDatos && (tMal || noConf)) nc++;
+  });
+  return {reg, ven, nc};
+}
+
+function renderLotes(ag, ref){
+  const cods = Object.keys(ag).sort();
+  const tb = $("cuerpoLotes");
+  if (!cods.length){ tb.innerHTML = `<tr><td colspan="5" class="vacio-msg">Aún no hay ingresos registrados.</td></tr>`; return; }
+  tb.innerHTML = cods.map(cod => {
+    const a = ag[cod], it = COD[cod];
+    const chips = a.lotes.map((l, i) => {
+      let cl = i === 0 && a.lotes.length > 1 ? "prim" : "";
+      if (l.ven){ const d = diasA(l.ven, ref); if (d < 0) cl = "venc"; else if (d <= 3) cl += " prox"; }
+      const partes = [
+        l.ven ? "Vence " + fd(l.ven) : "Sin fecha venc.",
+        num(l.cant) !== null ? fmt(num(l.cant)) + " " + it.u : "",
+        l.guia ? "Guía " + esc(l.guia) : "",
+        l.lote ? "Lote " + esc(l.lote) : ""
+      ].filter(Boolean).join(" · ");
+      return `<span class="lote ${cl}">${i+1}) ${partes}</span>`;
+    }).join("");
+    return `<tr><td class="c cod">${cod}</td><td>${it.nombre}</td><td class="c">${a.lotes.length}</td><td class="calc">${a.total ? fmt(a.total) + " " + it.u : ""}</td><td>${chips}</td></tr>`;
+  }).join("");
+}
+
+function recalcular(){
+  calcAreas();
+  const ref = fechaRef();
+  const ag = agregarIngresos(ref);
+
+  const filas = [...cuerpo.querySelectorAll("tr.item")];
+  const r = {tot:filas.length, con:0, bajo:0, dif:0, ven:0};
+  filas.forEach(tr => {
+    const s = calcFila(tr, ref, ag);
+    ULT.calc[tr.dataset.cod] = s;
+    if (s.contado) r.con++; if (s.bajo) r.bajo++; if (s.dif) r.dif++; if (s.ven) r.ven++;
+  });
+  ULT.res = r;
+  $("kTot").textContent=r.tot; $("kCon").textContent=r.con; $("kBajo").textContent=r.bajo; $("kDif").textContent=r.dif; $("kVen").textContent=r.ven;
+
+  const s2 = calcIng(ref);
+  $("iReg").textContent = s2.reg;
+  $("iIns").textContent = Object.keys(ag).length;
+  $("iMulti").textContent = Object.values(ag).filter(a => a.lotes.length > 1).length;
+  $("iVen").textContent = s2.ven;
+  $("iNC").textContent = s2.nc;
+  renderLotes(ag, ref);
+
+  ["fecha","desde2","hasta2"].forEach(id => $(id).classList.toggle("vacio", !$(id).value));
+}
+
+/* ===== Guardado automático en el navegador ===== */
+function guardar(){
+  try{
+    const d = {};
+    document.querySelectorAll(CAMPOS_HOJAS + ",#vRango,#vAlm").forEach(el => { if (el.value !== "") d[el.id] = el.value; });
+    localStorage.setItem(KEY, JSON.stringify(d));
+    localStorage.setItem(KEY2, JSON.stringify(ING));
+    localStorage.setItem(KEYM, JSON.stringify(MODO));
+  }catch(e){}
+}
+function cargar(){
+  try{
+    const d = JSON.parse(localStorage.getItem(KEY) || "{}");
+    Object.keys(d).forEach(id => { const el = $(id); if (el) el.value = d[id]; });
+    ING = JSON.parse(localStorage.getItem(KEY2) || "[]");
+    const m = JSON.parse(localStorage.getItem(KEYM) || "null");
+    if (m && m.id){ MODO = {id:m.id, version:m.version || null, ref:m.ref || "", bloqueado:false, autorizado:true}; }
+  }catch(e){ ING = []; }
+  while (ING.length < 15) ING.push(filaVacia());
+  const f = $("fecha");
+  if (!f.value){ const h = new Date(); f.value = new Date(h - h.getTimezoneOffset()*6e4).toISOString().slice(0,10); }
+  renderIng();
+}
+
+/* ===== Eventos ===== */
+function alCambiar(e){
+  if (e.target.closest && e.target.closest("#login, #hAdm, .modal")) return;
+  if (e.target.id === "hFile") return;
+  if (e.target.id === "hMes"){ renderHist(); return; }
+  if (e.target.id === "mIn") return;
+  if (e.target.id === "bMes" || e.target.id === "bVer"){ renderBit(); guardar(); return; }
+  if (e.target.id === "vRango" || e.target.id === "vAlm"){ renderVenc(); guardar(); return; }
+  if (e.target.closest(".nota-form")) return;
+  if (e.target.closest("#hInv, #hIng, #hAre")) SUCIO = true;
+  if (e.target.closest("#cuerpo2")) leerIng();
+  if (e.target.id === "sede" && !$("sede2").dataset.tocado) $("sede2").value = sedeNombre();
+  if (e.target.id === "sede2") $("sede2").dataset.tocado = "1";
+  recalcular(); guardar(); pintarEstado();
+}
+document.addEventListener("input", alCambiar);
+document.addEventListener("change", alCambiar);
+
+cuerpo2.addEventListener("click", e => {
+  if (!e.target.classList.contains("del") || MODO.bloqueado) return;
+  const i = +e.target.closest("tr").dataset.r;
+  ING.splice(i, 1);
+  if (!ING.length) ING.push(filaVacia());
+  renderIng(); recalcular(); guardar();
+});
+$("btnFilas").addEventListener("click", () => {
+  if (MODO.bloqueado) return;
+  leerIng();
+  for (let i = 0; i < 5; i++) ING.push(filaVacia());
+  renderIng(); recalcular(); guardar();
+});
+
+/* Enter = bajar a la misma columna de la fila siguiente */
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.dataset && e.target.dataset.a){
+    e.preventDefault();
+    const todos = [...document.querySelectorAll("#hAre input[data-a]")];
+    const sig = todos[todos.indexOf(e.target) + 1];
+    if (sig){ sig.focus(); sig.select && sig.select(); }
+    return;
+  }
+  const k = e.target.dataset && (e.target.dataset.k || e.target.dataset.f);
+  if (e.key !== "Enter" || !k || e.target.tagName === "SELECT") return;
+  e.preventDefault();
+  const tb = e.target.closest("tbody");
+  const filas = [...tb.querySelectorAll("tr.item, tr.ing-row")];
+  const i = filas.indexOf(e.target.closest("tr"));
+  const attr = e.target.dataset.k ? "data-k" : "data-f";
+  const sig = filas[i+1] && filas[i+1].querySelector(`[${attr}="${k}"]`);
+  if (sig) sig.focus();
+});
+
+/* Pestañas */
+function irA(h){
+  document.querySelectorAll(".tab, .hoja").forEach(x => x.classList.remove("activa"));
+  document.querySelector(`.tab[data-h="${h}"]`).classList.add("activa");
+  $(h).classList.add("activa");
+  if (h === "hHist") renderHist();
+  if (h === "hAdm") renderAdmin();
+  if (h === "hVen") renderVenc();
+  if (h === "hBit"){ if (!$("bPor").value) $("bPor").value = $("resp").value; renderBit(); }
+}
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => irA(b.dataset.h)));
+
+/* Impresión */
+function imprimir(todo){
+  document.body.classList.toggle("p-todo", todo);
+  window.print();
+}
+window.addEventListener("afterprint", () => document.body.classList.remove("p-todo"));
+
+/* ===================== BASE DE DATOS (Supabase): inventarios ===================== */
+const OT = {"Mañana":1, "Tarde":2, "Noche":3, "Cierre":4};
+const hoyISO = () => { const h = new Date(); return new Date(h - h.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
+const descr = s => `${fd(s.fecha)} · ${s.turno || "sin turno"}${s.sede ? " · " + s.sede : ""}`;
+const CAMPOS_HOJAS = "#hInv input[id],#hInv select[id],#hInv textarea[id],#hAre input[id],#hIng input[id],#hIng select[id],#hIng textarea[id]";
+const r2 = n => Math.round(n * 100) / 100;
+
+let sb = null, PERFIL = null, CFG = {url:"", apikey:"", bitHasta:""}, SEDES = [], CAT_BD = {};
+const rol = () => PERFIL ? PERFIL.rol : null;
+const puedeEditar = () => rol() === "admin" || rol() === "editor";
+const esAdmin = () => rol() === "admin";
+const sedeNombre = () => { const o = $("sede").selectedOptions[0]; return o && o.value ? o.textContent.replace(/ \(inactiva\)$/, "") : ""; };
+
+function toast(t){
+  const el = $("toast"); el.textContent = t; el.classList.add("ver");
+  clearTimeout(toast.k); toast.k = setTimeout(() => el.classList.remove("ver"), 3500);
+}
+function ocupado(b){
+  document.body.classList.toggle("ocupado", b);
+  ["btnGuardar", "btnBD", "btnNuevo"].forEach(id => $(id).disabled = b);
+}
+
+/* Mensajes de error entendibles */
+function textoError(e){
+  const m = String((e && (e.message || e.error_description || e.msg)) || e || "");
+  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "Sin conexión con la base de datos. Revisa el internet e inténtalo de nuevo.";
+  if (/JWT|expired|refresh token/i.test(m)) return "Tu sesión venció. Sal y vuelve a ingresar.";
+  if (e && e.code === "23503") return "No se puede eliminar porque ya se usa en otros registros. Desactívalo en lugar de eliminarlo.";
+  if (e && e.code === "23505") return "Ya existe un registro con ese nombre o código.";
+  if (e && e.code === "23514") return "Algún dato no es válido (por ejemplo, un número negativo o un texto muy largo).";
+  if (e && e.code === "42501") return "Tu usuario no tiene permiso para esta acción.";
+  return m.replace(/^[A-Z_]+(:\d+)?:\s*/, "");
+}
+async function avisarError(e, titulo){
+  await preguntar((titulo ? titulo + "\n\n" : "") + textoError(e), [["Entendido", true, 1]]);
+}
+
+/* Ventana de confirmación propia (con campo de texto opcional) */
+function preguntar(txt, botones, campo){
+  return new Promise(res => {
+    $("mTxt").textContent = txt;
+    const inp = $("mIn"); inp.hidden = !campo; inp.value = "";
+    if (campo){ inp.type = campo.tipo || "text"; inp.placeholder = campo.ph || ""; }
+    const box = $("mBtns"); box.innerHTML = "";
+    const cerrar = v => {
+      $("modal").hidden = true; inp.onkeydown = null;
+      res(campo ? (v === null || v === false ? null : inp.value) : v);
+    };
+    botones.forEach(([etq, val, pri]) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = etq;
+      if (pri) b.className = "pri";
+      b.onclick = () => cerrar(val); box.appendChild(b);
+    });
+    if (campo) inp.onkeydown = e => { if (e.key === "Enter") cerrar(true); if (e.key === "Escape") cerrar(null); };
+    $("modal").hidden = false;
+    (campo ? inp : box.lastChild).focus();
+  });
+}
+async function autorizar(txt){
+  return await preguntar(txt + "\n\n¿Confirmas que quieres continuar?", [["Cancelar", false], ["Sí, continuar", true, 1]]);
+}
+
+/* Estado y modo solo lectura */
+function pintarEstado(){
+  const el = $("estado");
+  el.classList.toggle("sucio", SUCIO && !MODO.bloqueado);
+  el.textContent = SUCIO && !MODO.bloqueado ? "Cambios sin guardar" : MODO.id ? "Guardado en la base de datos" : "";
+}
+function aplicarModo(){
+  const ro = !puedeEditar();
+  MODO.bloqueado = ro;
+  document.body.classList.toggle("solo-lectura", ro);
+  document.querySelectorAll("#hInv input,#hInv select,#hInv textarea,#hAre input,#hIng input,#hIng select,#hIng textarea").forEach(el => el.disabled = ro);
+  $("btnFilas").disabled = ro;
+  $("aviso").hidden = !MODO.id && !ro;
+  $("avisoTxt").textContent = MODO.id
+    ? (ro ? `Inventario del ${MODO.ref || ""}. Tu usuario es de solo lectura: puedes consultarlo y exportarlo.`
+          : `Inventario guardado del ${MODO.ref || ""}. Puedes corregirlo: al pulsar "Guardar inventario" se pedirá el motivo y quedará en la bitácora.`)
+    : "Tu usuario es de solo lectura: puedes consultar y exportar, pero no guardar.";
+  $("btnDesbloquear").hidden = true;
+  pintarEstado();
+}
+
+function limpiarCampos(){
+  document.querySelectorAll(CAMPOS_HOJAS).forEach(el => {
+    el.value = el.dataset.k === "min" ? COD[el.id.split("_")[0]].min : "";
+    delete el.dataset.auto;
+  });
+  delete $("sede2").dataset.tocado;
+}
+
+function capturar(){
+  leerIng(); recalcular();
+  const data = {};
+  document.querySelectorAll(CAMPOS_HOJAS).forEach(el => { if (el.value !== "") data[el.id] = el.value; });
+  const filas = Object.keys(COD).map(cod => {
+    const it = COD[cod], v = k => $(cod + "_" + k).value, c = ULT.calc[cod] || {};
+    return {cod, nombre:it.nombre, u:it.u, t:ALM[it.t], min:v("min"), ini:v("ini"), ing:c.vIng ?? "",
+            sal:v("sal"), mer:v("mer"), teo:c.vTeo ?? "", fis:v("fis"), areas:(ULT.areas[cod] || []).join("; "),
+            dif:c.vDif ?? "", ven:c.vVen || "", obs:v("obs")};
+  });
+  const fecha = $("fecha").value, turno = $("turno").value, sede = sedeNombre();
+  return {id:MODO.id || null, fecha, turno, sede, resp:$("resp").value, nform:$("nform").value,
+          guardado:new Date().toISOString(), res:{...ULT.res}, data,
+          ING:ING.filter(r => CAMPOS.some(k => r[k] !== "")).map(r => ({...r})), filas};
+}
+
+/* Pantalla → datos para la función guardar_inventario de Supabase */
+function payloadDe(s, sedeId, id){
+  const d = s.data || {}, n = v => num(v ?? "");
+  const conteos = [];
+  Object.keys(d).forEach(k => {
+    const m = k.match(/^([A-Z]{3}-\d{2,3})_a_([A-Z]{3})$/); if (!m) return;
+    const it = COD_TODOS[m[1]], v = num(d[k]);
+    if (it && it.areas.includes(m[2]) && v !== null) conteos.push({codigo:m[1], area_id:m[2], cantidad:v});
+  });
+  const conDato = c => ["ini","sal","mer","ven","obs"].some(k => (d[`${c}_${k}`] ?? "") !== "");
+  const codigos = Object.keys(COD_TODOS).filter(c => COD[c] || conDato(c));
+  return {
+    id: id || null, sede_id: sedeId, fecha: s.fecha, turno: s.turno,
+    responsable: d.resp || "", n_formato: d.nform || "", observaciones: d.obsgen || "",
+    rec_sede: d.sede2 || "", rec_desde: d.desde2 || "", rec_hasta: d.hasta2 || "",
+    rec_responsable: d.resp2 || "", rec_n_formato: d.nform2 || "", rec_observaciones: d.obsgen2 || "",
+    resumen: s.res || {},
+    detalle: codigos.map(c => ({codigo:c, stock_minimo:n(d[c + "_min"]), inv_inicial:n(d[c + "_ini"]), salidas:n(d[c + "_sal"]),
+                                merma:n(d[c + "_mer"]), venc:d[c + "_ven"] || null, obs:String(d[c + "_obs"] || "").slice(0, 90)})),
+    areas: AREAS.map(a => ({area_id:a.id, contado_por:d[`area_${a.id}_resp`] || "", hora_inicio:d[`area_${a.id}_hi`] || "", hora_fin:d[`area_${a.id}_hf`] || ""})),
+    conteos,
+    ingresos: (s.ING || []).filter(r => CAMPOS.some(k => (r[k] ?? "") !== "")).map((r, i) => ({
+      n:i + 1, fecha_ingreso:r.f || "", proveedor:r.prov || "", guia:r.guia || "", codigo:r.cod || "", cantidad:n(r.cant),
+      lote:r.lote || "", fecha_vencimiento:r.ven || "", temperatura:n(r.temp), conforme:r.conf || "", recibio:r.rec || "", observaciones:r.obs || ""}))
+  };
+}
+
+/* Cálculo de las filas de la Hoja 1 a partir de los datos (sin usar la pantalla) */
+function filasCalc(d, ING){
+  const ag = {};
+  ING.forEach(r => {
+    if (!r.cod) return;
+    const a = ag[r.cod] || (ag[r.cod] = {tot:0, ven:[]});
+    const c = num(r.cant); if (c !== null) a.tot += c;
+    if (r.ven) a.ven.push(r.ven);
+  });
+  return Object.keys(COD_TODOS).filter(c => COD[c] || d[c + "_min"] !== undefined).map(cod => {
+    const it = COD_TODOS[cod], g = k => d[cod + "_" + k] ?? "";
+    let fis = null; const det = [];
+    it.areas.forEach(a => { const v = num(d[`${cod}_a_${a}`] ?? ""); if (v !== null){ fis = (fis || 0) + v; det.push(AREA_N[a] + ": " + fmt(v)); } });
+    const a = ag[cod], ing = a && a.tot ? r2(a.tot) : null;
+    const ini = num(g("ini")), sal = num(g("sal")), mer = num(g("mer"));
+    const teo = [ini, ing, sal, mer].some(v => v !== null) ? r2((ini||0) + (ing||0) - (sal||0) - (mer||0)) : null;
+    const dif = fis !== null && teo !== null ? r2(fis - teo) : null;
+    const ven = [g("ven"), ...(a ? a.ven : [])].filter(Boolean).sort()[0] || "";
+    return {cod, nombre:it.nombre, u:it.u, t:ALM[it.t], min:g("min"), ini:g("ini"), ing:ing ?? "", sal:g("sal"), mer:g("mer"),
+            teo:teo ?? "", fis:fis === null ? "" : String(r2(fis)), areas:det.join("; "), dif:dif ?? "", ven, obs:g("obs")};
+  });
+}
+
+/* Registro de Supabase → misma estructura que usa el formato (para abrir, exportar y enviar a Make) */
+function snapDeBD(r){
+  const d = {sede:String(r.sede_id), fecha:r.fecha, turno:r.turno, resp:r.responsable, nform:r.n_formato, obsgen:r.observaciones,
+             sede2:r.rec_sede, desde2:r.rec_desde, hasta2:r.rec_hasta, resp2:r.rec_responsable, nform2:r.rec_n_formato, obsgen2:r.rec_observaciones};
+  (r.inventario_detalle || []).forEach(x => {
+    const c = x.insumo_codigo;
+    d[c + "_min"] = x.stock_minimo; d[c + "_ini"] = x.inv_inicial; d[c + "_sal"] = x.salidas; d[c + "_mer"] = x.merma;
+    d[c + "_ven"] = x.venc_stock_anterior; d[c + "_obs"] = x.observaciones;
+  });
+  (r.inventario_areas || []).forEach(x => {
+    d[`area_${x.area_id}_resp`] = x.contado_por;
+    d[`area_${x.area_id}_hi`] = x.hora_inicio ? x.hora_inicio.slice(0, 5) : null;
+    d[`area_${x.area_id}_hf`] = x.hora_fin ? x.hora_fin.slice(0, 5) : null;
+  });
+  (r.conteos_area || []).forEach(x => d[`${x.insumo_codigo}_a_${x.area_id}`] = x.cantidad);
+  Object.keys(d).forEach(k => { if (d[k] === null || d[k] === undefined || d[k] === "") delete d[k]; else d[k] = String(d[k]); });
+  const ING_ = (r.ingresos || []).sort((a, b) => a.n_orden - b.n_orden).map(x => ({
+    f:x.fecha_ingreso || "", prov:(x.proveedores && x.proveedores.nombre) || "", guia:x.guia || "", cod:x.insumo_codigo || "",
+    cant:x.cantidad ?? "", lote:x.lote || "", ven:x.fecha_vencimiento || "", temp:x.temperatura ?? "",
+    conf:x.conforme === true ? "Sí" : x.conforme === false ? "No" : "", rec:x.recibio || "", obs:x.observaciones || ""}))
+    .map(x => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, String(v)])));
+  const s = {id:r.id, version:r.actualizado_en, fecha:r.fecha, turno:r.turno, sede:(r.sedes && r.sedes.nombre) || "",
+             resp:r.responsable || "", nform:r.n_formato || "", guardado:r.actualizado_en, creado:r.creado_en,
+             res:{tot:r.items_total, con:r.items_contados, bajo:r.items_bajo_minimo, dif:r.items_con_diferencia, ven:r.items_por_vencer},
+             data:d, ING:ING_,
+             correcciones:(r.correcciones || []).sort((a, b) => a.fecha.localeCompare(b.fecha)).map(c => ({fecha:c.fecha, motivo:c.motivo, usuario:c.usuario_nombre}))};
+  if (r.make_fecha) s.bd = {ok:r.make_ok, fecha:r.make_fecha, estado:r.make_estado || "", envios:r.make_envios || 0};
+  s.filas = filasCalc(d, ING_);
+  return s;
+}
+
+const SEL_INV = "*, sedes(nombre), inventario_detalle(*), inventario_areas(*), conteos_area(*), ingresos(*, proveedores(nombre)), correcciones(fecha, motivo, usuario_nombre)";
+const rangoMes = mes => { const [y, m] = mes.split("-").map(Number); return [mes + "-01", new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10)]; };
+async function leerInventario(id){
+  const {data, error} = await sb.from("inventarios").select(SEL_INV).eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("NO_EXISTE: el inventario ya no existe (puede que otro usuario lo haya eliminado).");
+  return snapDeBD(data);
+}
+async function leerInventarios(mes){
+  let q = sb.from("inventarios").select(SEL_INV).order("fecha");
+  if (mes){ const [a, b] = rangoMes(mes); q = q.gte("fecha", a).lt("fecha", b); }
+  const {data, error} = await q;
+  if (error) throw error;
+  return data.map(snapDeBD).sort((a, b) => a.fecha.localeCompare(b.fecha) || (OT[a.turno] || 0) - (OT[b.turno] || 0));
+}
+
+/* Controles antes de guardar */
+function validar(s){
+  const e = [];
+  if (!$("sede").value) e.push("Elige la sede.");
+  if (!s.fecha) e.push("Pon la fecha del inventario.");
+  else if (s.fecha > hoyISO()) e.push("La fecha del inventario no puede ser futura.");
+  if (!s.turno) e.push("Elige el turno.");
+  Object.keys(s.data).forEach(k => {
+    if (/_(min|ini|sal|mer)$|_a_[A-Z]{3}$/.test(k) && num(s.data[k]) !== null && num(s.data[k]) < 0) e.push(`No se permiten cantidades negativas (${k.split("_")[0]}).`);
+  });
+  ING.forEach((r, i) => {
+    if (!CAMPOS.some(k => r[k] !== "")) return;
+    if (!r.cod) e.push(`Hoja 3, fila ${i+1}: elige el insumo.`);
+    if (num(r.cant) === null) e.push(`Hoja 3, fila ${i+1}: falta la cantidad.`);
+    else if (num(r.cant) < 0) e.push(`Hoja 3, fila ${i+1}: la cantidad no puede ser negativa.`);
+    if (r.ven && r.f && r.ven < r.f) e.push(`Hoja 3, fila ${i+1}: el vencimiento es anterior a la fecha de ingreso.`);
+    const t = num(r.temp); if (t !== null && (t < -40 || t > 60)) e.push(`Hoja 3, fila ${i+1}: la temperatura no es válida.`);
+  });
+  if (s.data.desde2 && s.data.hasta2 && s.data.hasta2 < s.data.desde2) e.push("Hoja 3: la fecha \"Al\" es anterior a \"Periodo del\".");
+  return [...new Set(e)];
+}
+
+async function guardarInventario(){
+  if (!puedeEditar()){ toast("Tu usuario es de solo lectura."); return false; }
+  const snap = capturar();
+  const errs = validar(snap);
+  if (errs.length){ await preguntar("Revisa antes de guardar:\n\n• " + errs.slice(0, 8).join("\n• ") + (errs.length > 8 ? `\n… y ${errs.length - 8} más` : ""), [["Entendido", true, 1]]); return false; }
+  const sedeId = +$("sede").value;
+  let id = MODO.id || null, version = MODO.version || null, motivo = null;
+  try{
+    if (!id){
+      const {data:ex, error} = await sb.from("inventarios").select("id, actualizado_en").eq("sede_id", sedeId).eq("fecha", snap.fecha).eq("turno", snap.turno).maybeSingle();
+      if (error) throw error;
+      if (ex){
+        const ok = await autorizar(`Ya existe un inventario guardado del ${descr(snap)}.\nSe reemplazará con lo que tienes en pantalla y quedará como corrección.`);
+        if (!ok) return false;
+        id = ex.id; version = ex.actualizado_en;
+      } else {
+        const ok = await preguntar(`Se guardará en la base de datos el inventario del ${descr(snap)}.\nSi después lo corriges, se pedirá el motivo de la corrección. ¿Continuar?`, [["Cancelar", false], ["Guardar", true, 1]]);
+        if (!ok) return false;
+      }
+    }
+    if (id){
+      motivo = await preguntar("Motivo de la corrección (queda registrado en la bitácora):", [["Cancelar", null], ["Guardar corrección", true, 1]], {ph:"Ej.: error de digitación en el conteo de papa"});
+      if (motivo === null) return false;
+      if (motivo.trim().length < 3){ toast("Escribe el motivo de la corrección (mínimo 3 letras)."); return false; }
+    }
+    ocupado(true);
+    const {data, error} = await sb.rpc("guardar_inventario", {p:payloadDe(snap, sedeId, id), p_motivo:motivo, p_version:version});
+    if (error) throw error;
+    SUCIO = false;
+    MODO = {id:data.id, version:data.actualizado_en, ref:data.ref, bloqueado:false, autorizado:true};
+    aplicarModo(); guardar();
+    if ($("hHist").classList.contains("activa")) renderHist();
+    toast((motivo ? "Corrección guardada: " : "Inventario guardado: ") + data.ref);
+    return true;
+  }catch(e){
+    await avisarError(e, "No se pudo guardar el inventario.");
+    return false;
+  }finally{ ocupado(false); }
+}
+
+async function desbloquear(){ aplicarModo(); }
+
+function cargarSnap(s){
+  limpiarCampos();
+  Object.keys(s.data || {}).forEach(k => { const el = $(k); if (el) el.value = s.data[k]; });
+  ING = (s.ING || []).map(r => ({...filaVacia(), ...r}));
+  while (ING.length < 15) ING.push(filaVacia());
+  renderIng(); recalcular();
+}
+
+async function abrir(id){
+  if (SUCIO && !MODO.bloqueado){
+    const r = await preguntar("Lo que tienes en pantalla no está guardado y se reemplazará. ¿Abrir de todos modos?", [["Cancelar", false], ["Abrir", true, 1]]);
+    if (!r) return;
+  }
+  try{
+    ocupado(true);
+    const s = await leerInventario(id);
+    cargarSnap(s);
+    MODO = {id:s.id, version:s.version, ref:descr(s), bloqueado:false, autorizado:true}; SUCIO = false;
+    aplicarModo(); guardar(); irA("hInv");
+    registrar("Apertura", "Abierto para consulta o corrección.", descr(s), {inv:s.id});
+    toast("Abierto: " + descr(s));
+  }catch(e){ avisarError(e, "No se pudo abrir el inventario."); }
+  finally{ ocupado(false); }
+}
+
+async function eliminar(id){
+  if (!esAdmin()){ toast("Solo un administrador puede eliminar inventarios."); return; }
+  const fila = (ULT.hist || []).find(x => x.id === id), ref = fila ? descr(fila) : "";
+  const ok = await autorizar(`Eliminar el inventario del ${ref} borra también su conteo por áreas, sus ingresos y sus correcciones. No se puede deshacer.`);
+  if (!ok) return;
+  const motivo = await preguntar("Motivo de la eliminación (queda registrado en la bitácora):", [["Cancelar", null], ["Eliminar", true, 1]], {ph:"Ej.: inventario duplicado"});
+  if (motivo === null) return;
+  if (motivo.trim().length < 3){ toast("Escribe el motivo de la eliminación (mínimo 3 letras)."); return; }
+  const {error} = await sb.rpc("eliminar_inventario", {p_id:id, p_motivo:motivo.trim()});
+  if (error){ avisarError(error, "No se pudo eliminar."); return; }
+  if (MODO.id === id){ MODO = {id:null, bloqueado:false, autorizado:false}; SUCIO = true; aplicarModo(); guardar(); }
+  renderHist(); toast("Inventario eliminado.");
+}
+
+async function nuevoInventario(){
+  if (!puedeEditar()) return;
+  if (SUCIO && !MODO.bloqueado){
+    const r = await preguntar("Este inventario tiene cambios sin guardar.", [["Cancelar", null], ["Seguir sin guardar", "s"], ["Guardar primero", "g", 1]]);
+    if (r === null) return;
+    if (r === "g" && !(await guardarInventario())) return;
+  }
+  const pasar = await preguntar("¿Usar el conteo físico de este inventario como inventario inicial del nuevo?\nTambién se pasa el vencimiento más próximo de cada insumo.",
+    [["Cancelar", null], ["Empezar en blanco", false], ["Sí, pasar conteo", true, 1]]);
+  if (pasar === null) return;
+  recalcular();
+  const prev = {};
+  Object.keys(COD).forEach(cod => prev[cod] = {min:$(cod + "_min").value, fis:$(cod + "_fis").value, ven:(ULT.calc[cod] || {}).vVen || ""});
+  const keep = {sede:$("sede").value, resp:$("resp").value, sede2:$("sede2").value, resp2:$("resp2").value};
+  const nomSede = sedeNombre();
+  MODO = {id:null, bloqueado:false, autorizado:false}; aplicarModo();
+  limpiarCampos();
+  Object.keys(prev).forEach(cod => {
+    $(cod + "_min").value = prev[cod].min;
+    if (pasar){ $(cod + "_ini").value = prev[cod].fis; $(cod + "_ven").value = num(prev[cod].fis) > 0 ? prev[cod].ven : ""; }
+  });
+  Object.keys(keep).forEach(k => $(k).value = keep[k]);
+  $("fecha").value = hoyISO();
+  ING = []; while (ING.length < 15) ING.push(filaVacia());
+  renderIng(); recalcular(); SUCIO = false; aplicarModo(); guardar(); irA("hInv");
+  registrar("Nuevo inventario", pasar ? "Iniciado con el conteo físico anterior como inventario inicial." : "Iniciado en blanco.", nomSede);
+  toast(pasar ? "Nuevo inventario: el conteo físico pasó como inventario inicial." : "Nuevo inventario en blanco.");
+}
+
+/* Tabla del historial (desde la base de datos) */
+async function renderHist(){
+  if (!sb || !PERFIL) return;
+  const mes = $("hMes").value;
+  let q = sb.from("v_inventarios").select("*").order("fecha", {ascending:false}).limit(500);
+  if (mes){ const [a, b] = rangoMes(mes); q = q.gte("fecha", a).lt("fecha", b); }
+  $("hCount").textContent = "Cargando…";
+  const {data, error} = await q;
+  if (error){ $("hCount").textContent = "No se pudo cargar el historial: " + textoError(error); return; }
+  const h = data.sort((a, b) => b.fecha.localeCompare(a.fecha) || (OT[b.turno] || 0) - (OT[a.turno] || 0));
+  ULT.hist = h;
+  $("hCount").textContent = `${h.length} inventario(s) ${mes ? "en el mes seleccionado" : "(los 500 más recientes)"} · guardados en la base de datos`;
+  $("cuerpoHist").innerHTML = h.length ? h.map(s => {
+    const g = new Date(s.actualizado_en), corr = s.n_correcciones || 0;
+    const bdTxt = !s.make_fecha ? `<br><small class="otras">Sheets: no enviado</small>`
+      : `<br><small class="${s.make_ok === true ? "bd-ok" : s.make_ok === null ? "num-a" : "num-r"}" title="${esc(s.make_estado)}">Sheets: ${s.make_ok === true ? "enviado" : s.make_ok === null ? "enviado sin confirmar" : "error"} ${esc(new Date(s.make_fecha).toLocaleString("es-PE", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"}))}</small>`;
+    return `<tr${MODO.id === s.id ? ' style="outline:2px solid var(--acc)"' : ""}>
+      <td class="c">${esc(fd(s.fecha))}</td><td class="c">${esc(s.turno)}</td><td>${esc(s.sede)}</td><td>${esc(s.responsable)}</td>
+      <td class="c">${esc(s.items_contados)} / ${esc(s.items_total)}</td>
+      <td class="c ${s.items_bajo_minimo ? "num-r" : ""}">${esc(s.items_bajo_minimo)}</td>
+      <td class="c ${s.items_con_diferencia ? "num-a" : ""}">${esc(s.items_con_diferencia)}</td>
+      <td class="c ${s.items_por_vencer ? "num-r" : ""}">${esc(s.items_por_vencer)}</td>
+      <td class="c">${esc(g.toLocaleDateString("es-PE"))} ${esc(g.toLocaleTimeString("es-PE", {hour:"2-digit", minute:"2-digit"}))}<br><small class="otras">${esc(s.actualizado_por_nombre || "")}</small>${corr ? `<br><small class="num-a">${corr === 1 ? "1 corrección" : corr + " correcciones"}</small>` : ""}${bdTxt}</td>
+      <td class="c"><button type="button" class="mini" data-act="abrir" data-id="${s.id}">${puedeEditar() ? "Abrir / corregir" : "Ver"}</button><button type="button" class="mini solo-editor" data-act="bd" data-id="${s.id}" title="Enviar a Google Sheets por Make">Sheets</button><button type="button" class="mini" data-act="csv" data-id="${s.id}">Excel</button><button type="button" class="mini rojo solo-admin" data-act="borrar" data-id="${s.id}">Eliminar</button></td>
+    </tr>`;
+  }).join("") : `<tr><td colspan="10" class="vacio-msg">No hay inventarios guardados${mes ? " en este mes" : ""}.</td></tr>`;
+}
+
+/* Exportaciones */
+const CSV_HEAD = ["Fecha","Turno","Sede","Responsable","Código","Insumo","Unidad","Almacenamiento","Stock mínimo","Inv. inicial","Ingresos","Salidas","Merma","Stock teórico","Conteo físico","Conteo por áreas","Diferencia","Bajo mínimo","Venc. más próximo","Observaciones"];
+function filasCsv(s){
+  return (s.filas || []).map(f => {
+    const bajo = f.fis !== "" && f.min !== "" && num(f.fis) < num(f.min) ? "Sí" : "";
+    return [fd(s.fecha), s.turno, s.sede, s.resp, f.cod, f.nombre, f.u, f.t, f.min, f.ini, f.ing, f.sal, f.mer, f.teo, f.fis, f.areas || "", f.dif, bajo, fd(f.ven), f.obs];
+  });
+}
+const aCsv = (filas, head = CSV_HEAD) => "﻿" + [head, ...filas].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+const limpio = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "");
+function descargar(nombre, contenido, tipo){
+  try{
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([contenido], {type:tipo})); a.download = nombre;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast("Descargando " + nombre);
+  }catch(e){ toast("No se pudo descargar desde aquí. Abre el archivo HTML en Chrome o Edge."); }
+}
+
+$("cuerpoHist").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const id = +b.dataset.id;
+  if (b.dataset.act === "abrir") return abrir(id);
+  if (b.dataset.act === "borrar") return eliminar(id);
+  try{
+    if (b.dataset.act === "bd"){ const s = await leerInventario(id); await enviarSnap(s); }
+    if (b.dataset.act === "csv"){
+      const s = await leerInventario(id);
+      const nom = `Inventario_${limpio(s.sede) || "Grupo5"}_${limpio(s.turno) || "SinTurno"}_${s.fecha}.xlsx`;
+      descargar(nom, xlsx(libroInventario(s)), XLSX_T);
+      registrar("Exportación", "Exportado a Excel: " + nom, descr(s), {inv:s.id});
+    }
+  }catch(err){ avisarError(err); }
+});
+$("btnMesCsv").addEventListener("click", async () => {
+  const mes = $("hMes").value;
+  try{
+    ocupado(true);
+    const h = await leerInventarios(mes);
+    if (!h.length){ toast("No hay inventarios para exportar."); return; }
+    const nom = `Inventarios_Grupo5_${mes || hoyISO()}.xlsx`;
+    descargar(nom, xlsx(libroMes(h, mes)), XLSX_T);
+    registrar("Exportación", `Exportados ${h.length} inventario(s) a Excel: ${nom}`);
+  }catch(e){ avisarError(e, "No se pudo exportar."); }
+  finally{ ocupado(false); }
+});
+$("btnRespaldo").addEventListener("click", async () => {
+  try{
+    ocupado(true);
+    const h = await leerInventarios("");
+    const {data:b, error} = await sb.from("bitacora").select("*").order("ts").limit(20000);
+    if (error) throw error;
+    if (!h.length && !b.length){ toast("No hay inventarios ni bitácora para respaldar."); return; }
+    const nom = `Respaldo_Inventarios_Grupo5_${hoyISO()}.json`;
+    descargar(nom, JSON.stringify({version:3, origen:"Supabase", historial:h, bitacora:b.map(bitDeBD)}), "application/json");
+    registrar("Exportación", `Copia de seguridad: ${h.length} inventario(s) y ${b.length} registro(s) de bitácora. Archivo ${nom}`);
+  }catch(e){ avisarError(e, "No se pudo armar la copia de seguridad."); }
+  finally{ ocupado(false); }
+});
+$("btnImportar").addEventListener("click", () => { if (esAdmin()) $("hFile").click(); else toast("Solo un administrador puede importar."); });
+/* Importar una copia (.json) del formato anterior o de esta app: carga a la base de datos lo que no exista */
+$("hFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f || !esAdmin()) return;
+  let obj;
+  try{ obj = JSON.parse(await f.text()); }catch(err){ toast("El archivo no es una copia de seguridad válida."); return; }
+  const arr = Array.isArray(obj) ? obj : (obj && Array.isArray(obj.historial) ? obj.historial : null);
+  if (!arr){ toast("El archivo no es una copia de seguridad válida."); return; }
+  const bitImp = !Array.isArray(obj) && Array.isArray(obj.bitacora) ? obj.bitacora : [];
+  const ok = await preguntar(`El archivo tiene ${arr.length} inventario(s) y ${bitImp.length} registro(s) de bitácora.\nSe cargarán a la base de datos los inventarios que no existan (misma sede, fecha y turno). Los que ya existen no se tocan. ¿Continuar?`,
+    [["Cancelar", false], ["Importar", true, 1]]);
+  if (!ok) return;
+  ocupado(true); toast("Importando…");
+  let nuevos = 0, omitidos = 0, bNuevos = 0; const errores = [];
+  try{
+    for (const s of arr){
+      if (!s || typeof s.fecha !== "string" || !s.data){ omitidos++; continue; }
+      const turno = s.turno || s.data.turno;
+      if (!OT[turno]){ errores.push(`${fd(s.fecha)}: no tiene turno`); continue; }
+      const nombre = String(s.sede || "").trim() || "Sede principal";
+      let sede = SEDES.find(x => x.nombre.trim().toLowerCase() === nombre.toLowerCase());
+      if (!sede){
+        const {data, error} = await sb.from("sedes").insert({nombre}).select().single();
+        if (error){ errores.push(`${nombre}: ${textoError(error)}`); continue; }
+        SEDES.push(data); sede = data;
+      }
+      const {data:ex} = await sb.from("inventarios").select("id").eq("sede_id", sede.id).eq("fecha", s.fecha).eq("turno", turno).maybeSingle();
+      if (ex){ omitidos++; continue; }
+      const {error} = await sb.rpc("guardar_inventario", {p:payloadDe({...s, turno}, sede.id, null), p_motivo:null, p_version:null});
+      if (error) errores.push(`${fd(s.fecha)} ${turno}: ${textoError(error)}`); else nuevos++;
+    }
+    if (bitImp.length){
+      const {data:ya} = await sb.from("bitacora").select("ts, tipo, detalle").limit(20000);
+      const clave = x => new Date(x.ts).getTime() + "|" + x.tipo + "|" + x.detalle;
+      const claves = new Set((ya || []).map(clave));
+      const filas = bitImp.filter(x => x && typeof x.ts === "string" && typeof x.tipo === "string" && !claves.has(clave({ts:x.ts, tipo:x.tipo, detalle:String(x.detalle || "")})))
+        .map(x => ({ts:x.ts, tipo:x.tipo.slice(0, 60), detalle:String(x.detalle || "").slice(0, 600), inventario_ref:String(x.ref || ""),
+                    usuario_nombre:String(x.usuario || ""), origen:"importado"}));
+      for (let i = 0; i < filas.length; i += 500){
+        const {error} = await sb.from("bitacora").insert(filas.slice(i, i + 500));
+        if (error){ errores.push("Bitácora: " + textoError(error)); break; }
+        bNuevos += Math.min(500, filas.length - i);
+      }
+    }
+  }finally{ ocupado(false); }
+  registrar("Importación", `Archivo ${f.name}: ${nuevos} inventario(s) nuevo(s), ${omitidos} ya existían, ${bNuevos} registro(s) de bitácora, ${errores.length} con error.`);
+  llenarSedes(); renderHist();
+  await preguntar(`Importación terminada.\n\nInventarios nuevos: ${nuevos}\nYa existían (no se cambiaron): ${omitidos}\nRegistros de bitácora: ${bNuevos}` +
+    (errores.length ? `\n\nNo se pudieron cargar:\n• ${errores.slice(0, 10).join("\n• ")}` : ""), [["Entendido", true, 1]]);
+});
+
+/* ===================== BITÁCORA (en la base de datos, no se puede editar ni borrar) ===================== */
+const CHIP = {"Inventario guardado":"ok", "Corrección":"a", "Desbloqueo":"a", "Eliminación":"r", "Usuarios":"a", "Catálogo":"a",
+              "Envío a BD":"ok", "Envío a BD sin confirmar":"a", "Error de envío a BD":"r", "Conexión BD":"a"};
+const TIPOS_ALERTA = Object.keys(CHIP).filter(k => CHIP[k] === "r" || CHIP[k] === "a");
+const bitDeBD = x => ({ts:x.ts, tipo:x.tipo, detalle:x.detalle, ref:x.inventario_ref || "", usuario:x.usuario_nombre || "", origen:x.origen});
+
+function registrar(tipo, detalle, ref, extra){
+  extra = extra || {};
+  if (!sb || !PERFIL) return Promise.resolve();
+  return sb.from("bitacora").insert({
+    tipo, detalle:String(detalle || "").slice(0, 600), inventario_ref:String(ref || ""), origen:extra.origen || "sistema",
+    usuario_nombre:extra.usuario || null, inventario_id:extra.inv || null, sede_id:extra.sede || (+$("sede").value || null)
+  }).then(({error}) => {
+    if (error) console.warn("Bitácora:", error.message);
+    if ($("hBit").classList.contains("activa")) renderBit();
+  });
+}
+
+async function leerBitacora(mes, ver, asc){
+  let q = sb.from("bitacora").select("*").order("ts", {ascending:!!asc}).limit(5000);
+  if (mes){ const [a, b] = rangoMes(mes); q = q.gte("ts", a + "T00:00:00-05:00").lt("ts", b + "T00:00:00-05:00"); }
+  if (ver === "manual") q = q.eq("origen", "manual");
+  if (ver === "sistema") q = q.neq("origen", "manual");
+  if (ver === "alertas") q = q.neq("origen", "manual").in("tipo", TIPOS_ALERTA);
+  const {data, error} = await q;
+  if (error) throw error;
+  return data.map(bitDeBD);
+}
+
+async function renderBit(){
+  if (!sb || !PERFIL) return;
+  const mes = $("bMes").value, ver = $("bVer").value;
+  let b;
+  try{ b = await leerBitacora(mes, ver); }catch(e){ $("bCount").textContent = "No se pudo cargar la bitácora: " + textoError(e); return; }
+  $("bCount").textContent = `${b.length} registro(s) mostrados${mes ? " en el mes" : ""}`;
+  $("cuerpoBit").innerHTML = b.length ? b.map(x => {
+    const d = new Date(x.ts), cl = x.origen === "manual" ? "n" : (CHIP[x.tipo] || "");
+    return `<tr>
+      <td class="c">${esc(d.toLocaleDateString("es-PE"))} ${esc(d.toLocaleTimeString("es-PE", {hour:"2-digit", minute:"2-digit"}))}</td>
+      <td><span class="chip ${cl}">${esc(x.tipo)}</span></td>
+      <td>${esc(x.ref)}</td>
+      <td>${esc(x.detalle)}</td>
+      <td>${esc(x.usuario)}</td>
+    </tr>`;
+  }).join("") : `<tr><td colspan="5" class="vacio-msg">No hay registros${mes ? " en este mes" : ""}.</td></tr>`;
+}
+
+async function agregarNota(){
+  const det = $("bDet").value.trim(), por = $("bPor").value.trim();
+  if (!det){ toast("Escribe el detalle de la novedad."); $("bDet").focus(); return; }
+  if (!por){ toast("Indica quién registra la novedad."); $("bPor").focus(); return; }
+  await registrar($("bTipo").value, det, sedeNombre(), {usuario:por, origen:"manual"});
+  $("bDet").value = ""; renderBit();
+  toast("Novedad agregada a la bitácora.");
+}
+$("btnNota").addEventListener("click", agregarNota);
+$("bDet").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); agregarNota(); } });
+$("btnBitCsv").addEventListener("click", async () => {
+  const mes = $("bMes").value;
+  let b;
+  try{ b = await leerBitacora(mes, "todo", true); }catch(e){ avisarError(e); return; }
+  if (!b.length){ toast("No hay registros para exportar."); return; }
+  const filas = b.map(x => {
+    const d = new Date(x.ts), cl = x.origen === "manual" ? 4 : CHIP[x.tipo] === "r" ? 5 : CHIP[x.tipo] === "a" ? 6 : 4;
+    return [d.toLocaleDateString("es-PE"), d.toLocaleTimeString("es-PE", {hour:"2-digit", minute:"2-digit"}), {v:x.tipo, s:cl}, x.origen === "manual" ? "Personal" : "Formato", x.ref, x.detalle, x.usuario]
+      .map(c => (c !== null && typeof c === "object") ? c : {v:c, s:4});
+  });
+  const rows = [[{v:"POLLERÍA GRUPO 5 – Bitácora de almacén " + (mes || ""), s:2}], [],
+    ["Fecha","Hora","Tipo","Origen","Inventario / sede","Detalle","Usuario"].map(v => ({v, s:1})), ...filas];
+  descargar(`Bitacora_Grupo5_${mes || hoyISO()}.xlsx`, xlsx([{name:"Bitácora", widths:[11,8,20,10,32,70,18], rows, freeze:3}]), XLSX_T);
+});
+
+/* ===================== EXPORTAR A EXCEL (.xlsx real, sin librerías) ===================== */
+const XLSX_T = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+
+function zipear(files){
+  const enc = new TextEncoder(), partes = [], central = []; let off = 0;
+  files.forEach(f => {
+    const nom = enc.encode(f.name), dat = enc.encode(f.data), crc = crc32(dat);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, 0, true); h.setUint16(12, 0x21, true); h.setUint32(14, crc, true);
+    h.setUint32(18, dat.length, true); h.setUint32(22, dat.length, true); h.setUint16(26, nom.length, true); h.setUint16(28, 0, true);
+    partes.push(new Uint8Array(h.buffer), nom, dat);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+    c.setUint16(10, 0, true); c.setUint16(12, 0, true); c.setUint16(14, 0x21, true); c.setUint32(16, crc, true);
+    c.setUint32(20, dat.length, true); c.setUint32(24, dat.length, true); c.setUint16(28, nom.length, true);
+    c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), nom);
+    off += 30 + nom.length + dat.length;
+  });
+  const tam = central.reduce((s, p) => s + p.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, tam, true); e.setUint32(16, off, true);
+  return new Blob([...partes, ...central, new Uint8Array(e.buffer)], {type:XLSX_T});
+}
+
+const xesc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+const colL = i => { let s = ""; i++; while (i > 0){ const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+const nv = v => (v === "" || v === null || v === undefined) ? "" : (String(v).trim() !== "" && isFinite(+v) ? +v : v);
+
+function hojaXml(h){
+  const filas = h.rows.map((r, ri) => `<row r="${ri+1}">` + r.map((c, ci) => {
+    if (c === null || c === undefined) return "";
+    const o = typeof c === "object" ? c : {v:c}, ref = colL(ci) + (ri + 1), st = o.s ? ` s="${o.s}"` : "";
+    if (o.v === "" || o.v === null || o.v === undefined) return o.s ? `<c r="${ref}"${st}/>` : "";
+    return (typeof o.v === "number" && isFinite(o.v))
+      ? `<c r="${ref}"${st}><v>${o.v}</v></c>`
+      : `<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${xesc(o.v)}</t></is></c>`;
+  }).join("") + `</row>`).join("");
+  const cols = h.widths ? `<cols>${h.widths.map((w, i) => `<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols>` : "";
+  const vista = h.freeze ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${h.freeze}" topLeftCell="A${h.freeze+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` : "";
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${vista}${cols}<sheetData>${filas}</sheetData><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape"/></worksheet>`;
+}
+
+const ESTILOS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="4"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF8A3B12"/><name val="Calibri"/></font></fonts>
+<fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF2B2F36"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFDECEA"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFFF3DC"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFF3F4F6"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFFF7C2"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFC9CED6"/></left><right style="thin"><color rgb="FFC9CED6"/></right><top style="thin"><color rgb="FFC9CED6"/></top><bottom style="thin"><color rgb="FFC9CED6"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="9">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="1" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="1" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="1" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+
+function xlsx(hojas){
+  const n = hojas.length;
+  const files = [
+    {name:"[Content_Types].xml", data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${hojas.map((h, i) => `<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`},
+    {name:"_rels/.rels", data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:"xl/workbook.xml", data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${hojas.map((h, i) => `<sheet name="${xesc(h.name.slice(0, 31))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`},
+    {name:"xl/_rels/workbook.xml.rels", data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${hojas.map((h, i) => `<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId${n+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {name:"xl/styles.xml", data:ESTILOS},
+    ...hojas.map((h, i) => ({name:`xl/worksheets/sheet${i+1}.xml`, data:hojaXml(h)}))
+  ];
+  return zipear(files);
+}
+
+const celda = c => (c !== null && typeof c === "object") ? c : {v:c, s:4};
+
+/* Libro de un inventario: Inventario + Conteo por áreas + Ingresos */
+function libroInventario(s){
+  const r = s.res || {}, dat = s.data || {};
+  const cab = titulo => [
+    [{v:"POLLERÍA GRUPO 5 – " + titulo, s:2}],
+    [{v:"Sede", s:3}, s.sede || "", "", {v:"Fecha", s:3}, fd(s.fecha), "", {v:"Turno", s:3}, s.turno || ""],
+    [{v:"Responsable", s:3}, s.resp || "", "", {v:"N.º formato", s:3}, s.nform || ""],
+    []
+  ];
+  /* Hoja Inventario */
+  const H1 = ["Código","Insumo","Unidad","Almacenamiento","Stock mínimo","Inv. inicial","Ingresos","Salidas","Merma","Stock teórico","Conteo físico","Diferencia","Bajo mínimo","Venc. más próximo","Conteo por áreas","Observaciones"];
+  const inv = cab("Inventario de insumos");
+  inv.splice(3, 0, [{v:"Resumen", s:3}, `${r.con ?? 0} de ${r.tot ?? 0} ítems contados · ${r.bajo ?? 0} bajo mínimo · ${r.dif ?? 0} con diferencia · ${r.ven ?? 0} vencidos o por vencer`]);
+  const fijar1 = inv.length + 1;
+  inv.push(H1.map(v => ({v, s:1})));
+  let catAnt = "";
+  (s.filas || []).forEach(f => {
+    const cat = CAT_DE[f.cod.split("-")[0]] || "";
+    if (cat !== catAnt){ inv.push([{v:cat.toUpperCase(), s:7}, ...H1.slice(1).map(() => ({v:"", s:7}))]); catAnt = cat; }
+    const bajo = f.fis !== "" && f.min !== "" && num(f.fis) < num(f.min), d = num(f.dif);
+    inv.push([f.cod, f.nombre, f.u, f.t, nv(f.min), nv(f.ini), nv(f.ing), nv(f.sal), nv(f.mer), nv(f.teo),
+      {v:nv(f.fis), s:bajo ? 5 : 4}, {v:nv(f.dif), s:d < 0 ? 5 : d > 0 ? 6 : 4}, bajo ? {v:"Sí", s:5} : "",
+      fd(f.ven), f.areas || "", f.obs].map(celda));
+  });
+  /* Hoja Conteo por áreas */
+  const ar = cab("Conteo físico por áreas");
+  AREAS.forEach((a, ai) => {
+    const g = k => dat[`area_${a.id}_${k}`] || "—";
+    ar.push([{v:ai + 1, s:7}, {v:"", s:7}, {v:a.nombre.toUpperCase(), s:7}, {v:"", s:7}, {v:"Contó: " + g("resp"), s:7}, {v:`Inicio ${g("hi")} · Fin ${g("hf")}`, s:7}, {v:"", s:7}]);
+    ar.push(["N.º","Código","Insumo","Unidad","Cantidad contada","Total del insumo","También se cuenta en"].map(v => ({v, s:1})));
+    Object.keys(COD).filter(c => COD[c].areas.includes(a.id)).forEach((cod, i) => {
+      const it = COD[cod];
+      let tot = "";
+      it.areas.forEach(x => { const v = num(dat[`${cod}_a_${x}`]); if (v !== null) tot = (tot === "" ? 0 : tot) + v; });
+      ar.push([i + 1, cod, it.nombre, it.u, nv(dat[`${cod}_a_${a.id}`] ?? ""), tot === "" ? "" : Math.round(tot*100)/100,
+        it.areas.filter(x => x !== a.id).map(x => AREA_N[x]).join(", ") || "—"].map(celda));
+    });
+    ar.push([]);
+  });
+  /* Hoja Ingresos */
+  const H3 = ["N.º","Fecha de ingreso","Proveedor","N.º guía / factura","Código","Insumo","Unidad","Cantidad","Lote","Fecha de venc.","Días p/ vencer","T° recepción (°C)","Conforme","Recibió","Observaciones"];
+  const ingr = cab("Ingresos de mercadería y vencimientos");
+  ingr.push(H3.map(v => ({v, s:1})));
+  const ref = s.fecha ? new Date(s.fecha + "T00:00") : new Date();
+  (s.ING || []).forEach((x, i) => {
+    const it = COD[x.cod] || {}, dias = x.ven ? diasA(x.ven, ref) : "";
+    const sv = dias === "" ? 4 : dias < 0 ? 5 : dias <= 3 ? 6 : 4;
+    const t = num(x.temp), tMal = it.t && t !== null && ((it.t === "R" && t > 5) || (it.t === "C" && t > -18));
+    ingr.push([i + 1, fd(x.f), x.prov, x.guia, x.cod, it.nombre || "", it.u || "", nv(x.cant), x.lote,
+      {v:fd(x.ven), s:sv}, {v:dias, s:sv}, {v:nv(x.temp), s:tMal ? 5 : 4}, {v:x.conf, s:x.conf === "No" ? 5 : 4}, x.rec, x.obs].map(celda));
+  });
+  if (!(s.ING || []).length) ingr.push(["Sin ingresos registrados"]);
+  return [
+    {name:"Inventario", widths:[9,34,7,13,9,9,9,9,8,10,10,10,9,13,42,30], rows:inv, freeze:fijar1},
+    {name:"Conteo por áreas", widths:[6,9,34,8,16,22,40], rows:ar},
+    {name:"Ingresos", widths:[5,12,20,16,9,32,7,9,10,12,9,10,9,16,28], rows:ingr, freeze:5},
+    hojaVenc(s, filasVenc(s), "Todos los lotes con fecha")
+  ];
+}
+
+/* ===================== REPORTE DE VENCIMIENTOS ===================== */
+const TRAMOS = [
+  {txt:"Vencido",        chip:"r",  xs:5, acc:"Retirar del almacén, separar como producto no apto y registrar la merma."},
+  {txt:"0 a 3 días",     chip:"a",  xs:6, acc:"Usar primero (PEPS) y avisar al jefe de cocina. Si no se va a usar a tiempo, programar su salida."},
+  {txt:"4 a 7 días",     chip:"y",  xs:8, acc:"Poner adelante en el estante o cámara para uso prioritario."},
+  {txt:"8 a 15 días",    chip:"",   xs:4, acc:"Vigilar en el próximo inventario."},
+  {txt:"Más de 15 días", chip:"ok", xs:4, acc:"Sin acción."}
+];
+const tramo = d => d < 0 ? 0 : d <= 3 ? 1 : d <= 7 ? 2 : d <= 15 ? 3 : 4;
+
+function filasVenc(s){
+  const ref = s.fecha ? new Date(s.fecha + "T00:00") : fechaRef();
+  const dat = s.data || {}, fis = Object.fromEntries((s.filas || []).map(f => [f.cod, f.fis]));
+  const out = [];
+  Object.keys(COD).forEach(cod => {
+    const v = dat[cod + "_ven"];
+    if (v) out.push({ven:v, cod, origen:"Stock anterior (Hoja 1)", cant:dat[cod + "_ini"] || "", prov:""});
+  });
+  (s.ING || []).forEach(x => {
+    if (x.cod && COD[x.cod] && x.ven)
+      out.push({ven:x.ven, cod:x.cod, origen:["Guía " + (x.guia || "s/n"), x.lote ? "Lote " + x.lote : ""].filter(Boolean).join(" · "), cant:x.cant, prov:x.prov || ""});
+  });
+  return out.map(o => {
+    const it = COD[o.cod], d = diasA(o.ven, ref), t = tramo(d);
+    return {...o, dias:d, tr:t, estado:TRAMOS[t].txt, accion:TRAMOS[t].acc, nombre:it.nombre, u:it.u,
+            alm:ALM[it.t], areas:it.areas.map(a => AREA_N[a]).join(", "), fis:fis[o.cod] ?? ""};
+  }).sort((a, b) => a.dias - b.dias || a.nombre.localeCompare(b.nombre));
+}
+
+function hojaVenc(s, filas, filtro){
+  const rows = [
+    [{v:"POLLERÍA GRUPO 5 – Reporte de vencimientos próximos", s:2}],
+    [{v:"Sede", s:3}, s.sede || "", "", {v:"Fecha de referencia", s:3}, fd(s.fecha), "", {v:"Turno", s:3}, s.turno || ""],
+    [{v:"Filtro", s:3}, filtro],
+    [],
+    ["Estado","Fecha de venc.","Días","Código","Insumo","Unidad","Almacenamiento","Dónde buscarlo","Origen (guía / lote)","Proveedor","Cantidad del lote","Stock contado","Acción sugerida"].map(v => ({v, s:1}))
+  ];
+  filas.forEach(x => {
+    const xs = TRAMOS[x.tr].xs;
+    rows.push([{v:x.estado, s:xs}, {v:fd(x.ven), s:xs}, {v:x.dias, s:xs}, x.cod, x.nombre, x.u, x.alm, x.areas, x.origen, x.prov,
+      nv(x.cant), nv(x.fis), x.accion].map(celda));
+  });
+  if (!filas.length) rows.push(["No hay lotes con fecha de vencimiento en este rango."]);
+  return {name:"Vencimientos", widths:[14,12,7,9,30,7,13,30,24,18,10,10,50], rows, freeze:5};
+}
+
+function renderVenc(){
+  const s = capturar();
+  const rango = $("vRango").value, alm = $("vAlm").value, todas = filasVenc(s);
+  const f = todas.filter(x => (rango === "todo" || x.dias <= +rango) && (!alm || x.alm === alm));
+  const cuenta = t => todas.filter(x => x.tr === t).length;
+  [0, 1, 2, 3].forEach(t => $("vK" + t).textContent = cuenta(t));
+  $("vKt").textContent = todas.length;
+  $("vRef").textContent = fd(s.fecha) || "hoy";
+  $("vTurno").textContent = s.turno || "—";
+  $("vSede").textContent = s.sede || "—";
+  $("vFiltroTxt").textContent = `${$("vRango").selectedOptions[0].text}${alm ? " · " + alm : ""} · ${f.length} lote(s)`;
+  $("cuerpoVen").innerHTML = f.length ? f.map(x => `<tr class="tr${x.tr}">
+      <td><span class="chip ${TRAMOS[x.tr].chip}">${x.estado}</span></td>
+      <td class="c">${esc(fd(x.ven))}</td><td class="c"><b>${x.dias}</b></td>
+      <td class="c cod">${x.cod}</td><td>${esc(x.nombre)}</td>
+      <td class="c"><span class="alm ${COD[x.cod].t}">${x.alm}</span></td>
+      <td class="otras">${esc(x.areas)}</td>
+      <td>${esc(x.origen)}${x.prov ? `<br><small class="otras">${esc(x.prov)}</small>` : ""}</td>
+      <td class="calc">${x.cant !== "" && x.cant !== undefined ? esc(x.cant) + " " + x.u : ""}</td>
+      <td class="calc">${x.fis !== "" ? esc(x.fis) + " " + x.u : ""}</td>
+      <td class="acc">${x.accion}</td>
+    </tr>`).join("")
+    : `<tr><td colspan="11" class="vacio-msg">No hay lotes con fecha de vencimiento en este rango. Registra las fechas en la Hoja 3 (ingresos) o en la columna "Venc. más próximo" de la Hoja 1.</td></tr>`;
+}
+
+$("btnVenXls").addEventListener("click", () => {
+  if (!$("fecha").value){ toast("Pon la fecha del inventario antes de exportar."); return; }
+  const s = capturar(), rango = $("vRango").value, alm = $("vAlm").value;
+  const f = filasVenc(s).filter(x => (rango === "todo" || x.dias <= +rango) && (!alm || x.alm === alm));
+  const nom = `Vencimientos_${limpio(s.sede) || "Grupo5"}_${s.fecha}.xlsx`;
+  descargar(nom, xlsx([hojaVenc(s, f, $("vRango").selectedOptions[0].text + (alm ? " · " + alm : ""))]), XLSX_T);
+  registrar("Exportación", `Reporte de vencimientos a Excel (${f.length} lotes): ${nom}`, descr(s));
+});
+
+/* Libro de un mes: Resumen por inventario + Detalle de todos los insumos */
+function libroMes(h, mes){
+  const H = ["Fecha","Turno","Sede","Responsable","Ítems contados","Total ítems","Bajo mínimo","Con diferencia","Por vencer","Correcciones"];
+  const res = [[{v:"POLLERÍA GRUPO 5 – Inventarios " + (mes || "(todos)"), s:2}], [], H.map(v => ({v, s:1}))];
+  h.forEach(s => {
+    const r = s.res || {};
+    res.push([fd(s.fecha), s.turno, s.sede, s.resp, r.con ?? "", r.tot ?? "", {v:r.bajo ?? "", s:r.bajo ? 5 : 4},
+      {v:r.dif ?? "", s:r.dif ? 6 : 4}, {v:r.ven ?? "", s:r.ven ? 5 : 4}, (s.correcciones || []).length].map(celda));
+  });
+  const det = [CSV_HEAD.map(v => ({v, s:1}))];
+  h.forEach(s => filasCsv(s).forEach(row => det.push(row.map(v => ({v:nv(v), s:4})))));
+  return [
+    {name:"Resumen", widths:[12,10,16,18,12,10,11,13,10,12], rows:res, freeze:3},
+    {name:"Detalle", widths:[11,9,14,16,9,32,7,13,9,9,9,9,8,10,10,40,10,9,13,30], rows:det, freeze:1}
+  ];
+}
+
+function exportarActual(){
+  if (!$("fecha").value){ toast("Pon la fecha del inventario antes de exportar."); return; }
+  const s = capturar();
+  const nom = `Inventario_${limpio(s.sede) || "Grupo5"}_${limpio(s.turno) || "SinTurno"}_${s.fecha}.xlsx`;
+  descargar(nom, xlsx(libroInventario(s)), XLSX_T);
+  registrar("Exportación", "Exportado a Excel: " + nom, descr(s));
+}
+$("btnExcel").addEventListener("click", exportarActual);
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "E" || e.key === "e")){
+    e.preventDefault();
+    if (!$("modal").hidden) return;
+    exportarActual();
+  }
+});
+
+/* ===================== GUARDAR EN BD (webhook de Make → Google Sheets) ===================== */
+const cfgBD = () => CFG;
+const mask = u => u.length > 36 ? u.slice(0, 30) + "…" + u.slice(-4) : u;
+const colArea = a => "conteo_" + limpio(a.nombre).toLowerCase();
+const fechaHoraLocal = d => { const x = new Date(d - d.getTimezoneOffset()*6e4).toISOString(); return x.slice(0, 10) + " " + x.slice(11, 16); };
+const vacio = v => (v === "" || v === null || v === undefined) ? "" : (String(v).trim() !== "" && isFinite(+v) ? +v : v);
+
+/* Columnas de cada pestaña de Google Sheets (mismo orden que el JSON).
+   clave_fila / id_registro = clave única para que Make actualice la fila en un reenvío en vez de duplicarla. */
+const CAB_COLS = ["id_inventario","id_envio","tienda","responsable","fecha","hora","turno","n_formato","items_total","items_contados",
+                  "items_bajo_minimo","items_con_diferencia","lotes_vencidos_o_por_vencer","correcciones","envio_n","es_reenvio",
+                  "total_ingresos","total_bitacora","fecha_envio"];
+const DET_BASE = ["clave_fila","id_inventario","id_envio","tienda","fecha","codigo","insumo","categoria","unidad","almacenamiento","stock_minimo",
+                  "inventario_inicial","ingresos","salidas","merma","stock_teorico","conteo_fisico","diferencia","bajo_minimo"];
+let DET_COLS = [];
+const ING_COLS = ["clave_fila","id_inventario","id_envio","tienda","fecha_inventario","n","fecha_ingreso","proveedor","guia","codigo",
+                  "insumo","unidad","cantidad","lote","fecha_vencimiento","dias_para_vencer","estado_vencimiento",
+                  "temperatura_recepcion","temperatura_fuera_rango","conforme","recibio","observaciones"];
+const BIT_COLS = ["id_registro","id_envio","tienda","fecha","hora","tipo","origen","inventario","detalle","usuario"];
+const bitEnviadaHasta = () => CFG.bitHasta || "";
+
+function armarPayload(s, opc){
+  opc = opc || {};
+  const r = s.res || {}, dat = s.data || {}, g = new Date(s.guardado || Date.now());
+  const ahora = new Date(), idEnvio = ahora.toISOString();
+  const envioN = ((s.bd && s.bd.envios) || 0) + 1;
+
+  /* Ingresos (lotes de la Hoja 3) */
+  const ref = s.fecha ? new Date(s.fecha + "T00:00") : new Date();
+  const ingresos = (s.ING || []).filter(x => CAMPOS.some(k => x[k] !== "")).map((x, i) => {
+    const it = COD[x.cod] || {}, dias = x.ven ? diasA(x.ven, ref) : "";
+    const t = num(x.temp), tMal = it.t && t !== null && ((it.t === "R" && t > 5) || (it.t === "C" && t > -18));
+    return {
+      clave_fila:`${s.id}|${i + 1}`, id_inventario:s.id, id_envio:idEnvio, tienda:s.sede || "", fecha_inventario:s.fecha, n:i + 1,
+      fecha_ingreso:x.f || "", proveedor:x.prov || "", guia:x.guia || "", codigo:x.cod || "", insumo:it.nombre || "", unidad:it.u || "",
+      cantidad:vacio(x.cant), lote:x.lote || "", fecha_vencimiento:x.ven || "", dias_para_vencer:dias,
+      estado_vencimiento:dias === "" ? "" : TRAMOS[tramo(dias)].txt, temperatura_recepcion:vacio(x.temp),
+      temperatura_fuera_rango:tMal ? "Sí" : "No", conforme:x.conf || "", recibio:x.rec || "", observaciones:x.obs || ""
+    };
+  });
+
+  /* Bitácora: registros nuevos desde el último envío correcto */
+  const desde = opc.bitDesde ?? bitEnviadaHasta();
+  const bitacora = (opc.bit || []).slice().sort((a, z) => a.ts.localeCompare(z.ts)).map(x => {
+    const loc = fechaHoraLocal(new Date(x.ts));
+    return {id_registro:`${x.ts}|${x.tipo}`, id_envio:idEnvio, tienda:s.sede || "", fecha:loc.slice(0, 10), hora:loc.slice(11),
+            tipo:x.tipo, origen:x.origen === "manual" ? "Personal" : "Formato", inventario:x.ref || "", detalle:x.detalle || "", usuario:x.usuario || ""};
+  });
+
+  const cabecera = {
+    id_inventario:s.id, id_envio:idEnvio, tienda:s.sede || "", responsable:s.resp || "", fecha:s.fecha,
+    hora:g.toLocaleTimeString("es-PE", {hour:"2-digit", minute:"2-digit", hour12:false}), turno:s.turno || "", n_formato:s.nform || "",
+    items_total:r.tot ?? 0, items_contados:r.con ?? 0, items_bajo_minimo:r.bajo ?? 0, items_con_diferencia:r.dif ?? 0,
+    lotes_vencidos_o_por_vencer:r.ven ?? 0, correcciones:(s.correcciones || []).length, envio_n:envioN,
+    es_reenvio:envioN > 1 ? "Sí" : "No", total_ingresos:ingresos.length, total_bitacora:bitacora.length, fecha_envio:fechaHoraLocal(ahora)
+  };
+  const detalle = (s.filas || []).map(f => {
+    const bajo = f.fis !== "" && f.min !== "" && num(f.fis) < num(f.min);
+    const o = {
+      clave_fila:`${s.id}|${f.cod}`, id_inventario:s.id, id_envio:idEnvio, tienda:s.sede || "", fecha:s.fecha, codigo:f.cod, insumo:f.nombre,
+      categoria:CAT_DE[f.cod.split("-")[0]] || "", unidad:f.u, almacenamiento:f.t, stock_minimo:vacio(f.min),
+      inventario_inicial:vacio(f.ini), ingresos:vacio(f.ing), salidas:vacio(f.sal), merma:vacio(f.mer),
+      stock_teorico:vacio(f.teo), conteo_fisico:vacio(f.fis), diferencia:vacio(f.dif), bajo_minimo:bajo ? "Sí" : "No"
+    };
+    AREAS.forEach(a => o[colArea(a)] = vacio(dat[`${f.cod}_a_${a.id}`]));
+    o.venc_mas_proximo = f.ven || "";
+    o.observaciones = f.obs || "";
+    return o;
+  });
+  /* Filas listas para la API de Google Sheets (values:append), en el mismo orden de columnas que cada pestaña */
+  const filasDe = (objs, cols) => objs.map(o => cols.map(c => (o[c] === undefined || o[c] === null) ? "" : o[c]));
+  const cuerpo = filas => JSON.stringify({values:filas});
+  const sheets = {
+    cabecera_body:cuerpo(filasDe([cabecera], CAB_COLS)),
+    detalle_body:cuerpo(filasDe(detalle, DET_COLS)),
+    ingresos_body:cuerpo(filasDe(ingresos, ING_COLS)),
+    bitacora_body:cuerpo(filasDe(bitacora, BIT_COLS))
+  };
+  return {origen:"Inventario Pollería Grupo 5", tipo:"inventario", ...sheets, cabecera, detalle, ingresos, bitacora,
+          total_detalle:detalle.length, total_ingresos:ingresos.length, total_bitacora:bitacora.length,
+          _bit_hasta:(opc.bit || []).reduce((m, x) => !m || new Date(x.ts) > new Date(m) ? x.ts : m, "") || null};
+}
+
+async function postWebhook(payload){
+  const cfg = cfgBD(), body = JSON.stringify(payload);
+  const headers = {"Content-Type":"application/json"};
+  if (cfg.apikey) headers["x-make-apikey"] = cfg.apikey;
+  const conTiempo = opts => {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 25000);
+    return fetch(cfg.url, {...opts, signal:c.signal}).finally(() => clearTimeout(t));
+  };
+  try{
+    const r = await conTiempo({method:"POST", headers, body});
+    const txt = (await r.text().catch(() => "")).trim().slice(0, 120);
+    if (r.ok) return {ok:true, estado:`Recibido por Make (${r.status}${txt ? ": " + txt : ""})`};
+    const pista = r.status === 401 || r.status === 403 ? " Revisa la API key." : r.status === 404 || r.status === 410 ? " El webhook no existe o el escenario está apagado." : "";
+    return {ok:false, estado:`Make respondió con error ${r.status}${txt ? ": " + txt : ""}.${pista}`};
+  }catch(e){
+    if (e.name === "AbortError") return {ok:false, estado:"Make no respondió en 25 segundos. Revisa la conexión a internet."};
+    if (navigator.onLine === false) return {ok:false, estado:"Sin conexión a internet."};
+    if (cfg.apikey) return {ok:false, estado:"El navegador bloqueó el envío con API key (CORS). Prueba quitando la API key en la conexión o revisa la URL."};
+    /* Plan B: envío simple sin leer la respuesta (cuando el navegador bloquea la lectura por CORS) */
+    try{
+      await conTiempo({method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"}, body});
+      return {ok:null, estado:"Enviado sin confirmación: el navegador no deja leer la respuesta de Make. Revisa en Make o en Google Sheets que haya llegado."};
+    }catch(e2){
+      let enMarco = false; try{ enMarco = window.top !== window.self; }catch(x){ enMarco = true; }
+      if (enMarco || /claude/i.test(location.hostname))
+        return {ok:false, estado:"Estás usando la página publicada en claude.ai, que no permite conectarse con Make. Descarga el archivo HTML, guárdalo en la PC y ábrelo con Chrome o Edge."};
+      return {ok:false, estado:`No se pudo conectar con Make (${mask(cfg.url)}). Revisa que la URL del webhook esté bien copiada y que haya internet. Detalle técnico: ${e.message || e.name}`};
+    }
+  }
+}
+
+async function configurarBD(){
+  if (esAdmin()){ irA("hAdm"); setTimeout(() => $("cfgUrl").scrollIntoView({behavior:"smooth", block:"center"}), 200); }
+  else toast("La conexión con Make la configura un administrador en la pestaña Administración.");
+  return false;
+}
+
+async function enviarSnap(s){
+  if (!puedeEditar()){ toast("Tu usuario no puede enviar a Google Sheets."); return false; }
+  if (!cfgBD().url){ await preguntar("Falta la URL del webhook de Make. Un administrador debe registrarla en Administración › Conexión con Google Sheets.", [["Entendido", true, 1]]); return false; }
+  if (s.bd && s.bd.ok !== false){
+    const r = await preguntar(`Este inventario ya se envió a Google Sheets el ${new Date(s.bd.fecha).toLocaleString("es-PE")}.\nSe enviará como reenvío (es_reenvio = Sí). Si el escenario de Make busca por clave_fila, las filas se actualizarán; si no, quedarán repetidas. ¿Enviar de nuevo?`,
+      [["Cancelar", false], ["Enviar de nuevo", true, 1]]);
+    if (!r) return false;
+  }
+  const btn = $("btnBD"); btn.disabled = true; btn.textContent = "Enviando…";
+  toast("Enviando a Google Sheets…");
+  let bit = [];
+  try{
+    let q = sb.from("bitacora").select("*").order("ts").limit(2000);
+    if (bitEnviadaHasta()) q = q.gt("ts", bitEnviadaHasta());
+    const {data, error} = await q;
+    if (!error) bit = data.map(bitDeBD);
+  }catch(e){}
+  const payload = armarPayload(s, {bit, bitDesde:""}), bitHasta = payload._bit_hasta;
+  delete payload._bit_hasta;
+  const res = await postWebhook(payload);
+  btn.disabled = false; btn.textContent = "Enviar a Sheets";
+  const {error} = await sb.rpc("registrar_envio_make", {p_id:s.id, p_ok:res.ok, p_estado:res.estado, p_bit_hasta:res.ok !== false ? bitHasta : null});
+  if (error) console.warn("registrar_envio_make:", error.message);
+  else if (res.ok !== false && bitHasta) CFG.bitHasta = bitHasta;
+  registrar(res.ok === true ? "Envío a BD" : res.ok === null ? "Envío a BD sin confirmar" : "Error de envío a BD", res.estado, descr(s), {inv:s.id});
+  renderHist();
+  if (res.ok === false) await preguntar("No se pudo enviar a Google Sheets.\n\n" + res.estado + "\n\nEl inventario sí quedó guardado en la base de datos. Puedes reintentar desde el Historial con el botón \"Sheets\".", [["Entendido", true, 1]]);
+  else toast(res.ok ? "Inventario enviado a Google Sheets." : "Enviado. Confirma en Google Sheets que haya llegado.");
+  return res.ok !== false;
+}
+
+async function guardarBD(){
+  if (!puedeEditar()){ toast("Tu usuario es de solo lectura."); return; }
+  if (SUCIO || !MODO.id){ if (!(await guardarInventario())) return; }
+  try{ const s = await leerInventario(MODO.id); await enviarSnap(s); }
+  catch(e){ avisarError(e, "No se pudo enviar."); }
+}
+
+$("btnBD").addEventListener("click", guardarBD);
+$("btnCfgBD").addEventListener("click", configurarBD);
+$("btnPlantilla").addEventListener("click", () => {
+  const hoja = (name, cols) => ({name, widths:cols.map(c => Math.max(12, c.length + 2)), rows:[cols.map(v => ({v, s:1}))], freeze:1});
+  descargar("Plantilla_BD_Inventarios_Grupo5.xlsx", xlsx([
+    hoja("Cabecera", CAB_COLS), hoja("Detalle", DET_COLS), hoja("Ingresos", ING_COLS), hoja("Bitacora", BIT_COLS)
+  ]), XLSX_T);
+});
+
+$("btnGuardar").addEventListener("click", guardarInventario);
+$("btnNuevo").addEventListener("click", nuevoInventario);
+$("btnDesbloquear").addEventListener("click", desbloquear);
+
+/* ===================== CATÁLOGO DESDE SUPABASE ===================== */
+async function cargarCatalogo(){
+  const rs = await Promise.all([
+    sb.from("areas").select("*").order("orden"),
+    sb.from("categorias").select("*").order("orden"),
+    sb.from("insumos").select("*").order("orden"),
+    sb.from("insumo_areas").select("*"),
+    sb.from("sedes").select("*").order("nombre"),
+    sb.from("configuracion").select("*"),
+    sb.from("unidades").select("*").order("id"),
+    sb.from("tipos_almacenamiento").select("*")
+  ]);
+  const mal = rs.find(r => r.error); if (mal) throw mal.error;
+  const [ar, ca, ins, ia, se, cf, un, ta] = rs.map(r => r.data);
+  CAT_BD = {areas:ar, cats:ca, insumos:ins, unidades:un, tipos:ta};
+  AREAS = ar.map(a => ({id:a.id, nombre:a.nombre}));
+  AREA_N = Object.fromEntries(AREAS.map(a => [a.id, a.nombre]));
+  const ord = Object.fromEntries(AREAS.map((a, i) => [a.id, i]));
+  const areasDe = {};
+  ia.forEach(x => (areasDe[x.insumo_codigo] = areasDe[x.insumo_codigo] || []).push(x.area_id));
+  COD_TODOS = {};
+  ins.forEach(i => {
+    COD_TODOS[i.codigo] = {cod:i.codigo, nombre:i.nombre, u:i.unidad_id, t:i.almacenamiento_id, min:+i.stock_minimo, activo:i.activo,
+                           cat:i.categoria_id, orden:i.orden, areas:(areasDe[i.codigo] || []).sort((a, b) => ord[a] - ord[b])};
+  });
+  CATS = ca.map(c => ({id:c.id, nombre:c.nombre, pref:c.prefijo,
+    items:ins.filter(i => i.categoria_id === c.id && i.activo).sort((a, b) => a.orden - b.orden || a.codigo.localeCompare(b.codigo)).map(i => COD_TODOS[i.codigo])}));
+  const cfg = Object.fromEntries(cf.map(x => [x.clave, x.valor]));
+  CFG = {url:cfg.make_webhook_url || "", apikey:cfg.make_apikey || "", bitHasta:cfg.make_bitacora_hasta || ""};
+  SEDES = se;
+  llenarSedes();
+}
+function llenarSedes(){
+  const s = $("sede"), v = s.value;
+  s.innerHTML = '<option value=""></option>' + SEDES.map(x => `<option value="${x.id}"${x.activa ? "" : " disabled"}>${esc(x.nombre)}${x.activa ? "" : " (inactiva)"}</option>`).join("");
+  s.value = v;
+  const act = SEDES.filter(x => x.activa);
+  if (!s.value && act.length === 1) s.value = act[0].id;
+}
+
+/* ===================== ADMINISTRACIÓN (solo admin) ===================== */
+const opts = (lista, sel, val, txt) => lista.map(x => `<option value="${esc(x[val])}"${String(x[val]) === String(sel) ? " selected" : ""}>${esc(x[txt])}</option>`).join("");
+const chkAreas = sel => AREAS.map(a => `<label><input type="checkbox" value="${a.id}"${sel.includes(a.id) ? " checked" : ""}>${esc(a.nombre.replace(/^(Almacén|Área) de /, ""))}</label>`).join("");
+let CATALOGO_CAMBIADO = false;
+
+async function renderAdmin(){
+  if (!esAdmin()) return;
+  const [us, inv] = await Promise.all([sb.from("perfiles").select("*").order("creado_en"), sb.from("inventarios").select("sede_id")]);
+  $("admUsu").innerHTML = us.error ? `<tr><td colspan="6" class="vacio-msg">${esc(textoError(us.error))}</td></tr>` : us.data.map(u => `<tr data-id="${u.id}" class="${u.activo ? "" : "inactivo"}">
+    <td>${esc(u.correo)}${u.id === PERFIL.id ? " <small class=\"otras\">(tú)</small>" : ""}</td>
+    <td><input data-c="nombre" class="t" value="${esc(u.nombre)}" maxlength="80"></td>
+    <td><select data-c="rol">${["admin","editor","lector"].map(r => `<option${r === u.rol ? " selected" : ""}>${r}</option>`).join("")}</select></td>
+    <td class="c"><input type="checkbox" data-c="activo"${u.activo ? " checked" : ""}></td>
+    <td class="c">${esc(new Date(u.creado_en).toLocaleDateString("es-PE"))}</td>
+    <td class="acc"><button type="button" class="mini" data-act="usu">Guardar</button></td></tr>`).join("");
+
+  const nInv = {}; (inv.data || []).forEach(x => nInv[x.sede_id] = (nInv[x.sede_id] || 0) + 1);
+  $("admSed").innerHTML = SEDES.map(s => `<tr data-id="${s.id}" class="${s.activa ? "" : "inactivo"}">
+    <td><input data-c="nombre" class="t" value="${esc(s.nombre)}" maxlength="80"></td>
+    <td><input data-c="direccion" class="t" value="${esc(s.direccion || "")}" maxlength="200"></td>
+    <td class="c"><input type="checkbox" data-c="activa"${s.activa ? " checked" : ""}></td>
+    <td class="c">${nInv[s.id] || 0}</td>
+    <td class="acc"><button type="button" class="mini" data-act="sed-g">Guardar</button><button type="button" class="mini rojo" data-act="sed-x">Eliminar</button></td></tr>`).join("")
+    || `<tr><td colspan="5" class="vacio-msg">Agrega al menos una sede.</td></tr>`;
+
+  const catNom = Object.fromEntries(CAT_BD.cats.map(c => [c.id, c.nombre]));
+  const ordCat = Object.fromEntries(CAT_BD.cats.map(c => [c.id, c.orden]));
+  const lista = Object.values(COD_TODOS).sort((a, b) => ordCat[a.cat] - ordCat[b.cat] || a.orden - b.orden || a.cod.localeCompare(b.cod));
+  $("admIns").innerHTML = lista.map(it => `<tr data-id="${it.cod}" class="${it.activo ? "" : "inactivo"}">
+    <td class="c cod">${it.cod}</td><td>${esc(catNom[it.cat] || "")}</td>
+    <td><input data-c="nombre" class="t" value="${esc(it.nombre)}" maxlength="120"></td>
+    <td><select data-c="unidad_id">${opts(CAT_BD.unidades, it.u, "id", "id")}</select></td>
+    <td><select data-c="almacenamiento_id">${opts(CAT_BD.tipos, it.t, "id", "nombre")}</select></td>
+    <td><input data-c="stock_minimo" type="number" min="0" step="any" value="${it.min}"></td>
+    <td><span class="areas-chk">${chkAreas(it.areas)}</span></td>
+    <td class="c"><input type="checkbox" data-c="activo"${it.activo ? " checked" : ""}></td>
+    <td class="acc"><button type="button" class="mini" data-act="ins-g">Guardar</button><button type="button" class="mini rojo" data-act="ins-x">Eliminar</button></td></tr>`).join("");
+
+  $("niCat").innerHTML = opts(CAT_BD.cats, $("niCat").value, "id", "nombre");
+  $("niU").innerHTML = opts(CAT_BD.unidades, $("niU").value || "kg", "id", "nombre");
+  $("niT").innerHTML = opts(CAT_BD.tipos, $("niT").value || "S", "id", "nombre");
+  if (!$("niAreas").children.length) $("niAreas").innerHTML = chkAreas([]);
+  $("cfgUrl").value = CFG.url; $("cfgKey").value = CFG.apikey;
+}
+
+async function trasCambioCatalogo(txt){
+  CATALOGO_CAMBIADO = true;
+  registrar("Catálogo", txt);
+  try{ await cargarCatalogo(); }catch(e){}
+  await renderAdmin();
+  const r = await preguntar(txt + "\n\nLas hojas del inventario se actualizan al recargar la página. Lo que tienes en pantalla se conserva. ¿Recargar ahora?", [["Después", false], ["Recargar ahora", true, 1]]);
+  if (r){ guardar(); location.reload(); }
+}
+
+$("hAdm").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-act]"); if (!b || !esAdmin()) return;
+  const tr = b.closest("tr"), id = tr.dataset.id, v = c => { const el = tr.querySelector(`[data-c="${c}"]`); return el.type === "checkbox" ? el.checked : el.value.trim(); };
+  let r;
+  if (b.dataset.act === "usu"){
+    if (v("nombre").length < 2){ toast("Escribe el nombre del usuario."); return; }
+    r = await sb.from("perfiles").update({nombre:v("nombre"), rol:v("rol"), activo:v("activo")}).eq("id", id);
+    if (r.error) return avisarError(r.error, "No se pudo guardar el usuario.");
+    registrar("Usuarios", `${tr.cells[0].textContent.replace(" (tú)", "")}: rol ${v("rol")}, ${v("activo") ? "activo" : "inactivo"}.`);
+    toast("Usuario actualizado."); renderAdmin();
+  }
+  if (b.dataset.act === "sed-g"){
+    if (v("nombre").length < 2){ toast("Escribe el nombre de la sede."); return; }
+    if (!v("activa") && SEDES.filter(s => s.activa && String(s.id) !== id).length === 0){ toast("Debe quedar al menos una sede activa."); return; }
+    r = await sb.from("sedes").update({nombre:v("nombre"), direccion:v("direccion") || null, activa:v("activa")}).eq("id", id);
+    if (r.error) return avisarError(r.error, "No se pudo guardar la sede.");
+    trasCambioCatalogo(`Sede actualizada: ${v("nombre")}.`);
+  }
+  if (b.dataset.act === "sed-x"){
+    if (!(await autorizar(`Eliminar la sede "${v("nombre")}". Solo se puede si no tiene inventarios.`))) return;
+    r = await sb.from("sedes").delete().eq("id", id);
+    if (r.error) return avisarError(r.error, "No se pudo eliminar la sede.");
+    trasCambioCatalogo(`Sede eliminada: ${v("nombre")}.`);
+  }
+  if (b.dataset.act === "ins-g"){
+    const areas = [...tr.querySelectorAll(".areas-chk input:checked")].map(x => x.value);
+    const min = num(v("stock_minimo"));
+    if (v("nombre").length < 2){ toast("Escribe el nombre del insumo."); return; }
+    if (min === null || min < 0){ toast("El stock mínimo debe ser 0 o más."); return; }
+    if (!areas.length){ toast("Marca al menos un área donde se cuenta."); return; }
+    r = await sb.from("insumos").update({nombre:v("nombre"), unidad_id:v("unidad_id"), almacenamiento_id:v("almacenamiento_id"), stock_minimo:min, activo:v("activo")}).eq("codigo", id);
+    if (r.error) return avisarError(r.error, "No se pudo guardar el insumo.");
+    const antes = COD_TODOS[id].areas, quitar = antes.filter(a => !areas.includes(a)), poner = areas.filter(a => !antes.includes(a));
+    if (poner.length){ r = await sb.from("insumo_areas").insert(poner.map(a => ({insumo_codigo:id, area_id:a}))); if (r.error) return avisarError(r.error, "No se pudieron agregar las áreas."); }
+    for (const a of quitar){
+      r = await sb.from("insumo_areas").delete().eq("insumo_codigo", id).eq("area_id", a);
+      if (r.error) await preguntar(`No se quitó "${AREA_N[a]}" de ${id}: ya tiene conteos guardados en esa área. Se mantiene.`, [["Entendido", true, 1]]);
+    }
+    trasCambioCatalogo(`Insumo actualizado: ${id} · ${v("nombre")}.`);
+  }
+  if (b.dataset.act === "ins-x"){
+    if (!(await autorizar(`Eliminar el insumo ${id} · ${v("nombre")}. Si ya se usó en algún inventario no se podrá: desactívalo en su lugar.`))) return;
+    r = await sb.from("insumos").delete().eq("codigo", id);
+    if (r.error) return avisarError(r.error, "No se pudo eliminar el insumo.");
+    trasCambioCatalogo(`Insumo eliminado: ${id}.`);
+  }
+});
+
+$("btnSede").addEventListener("click", async () => {
+  const nombre = $("nsNom").value.trim(), direccion = $("nsDir").value.trim();
+  if (nombre.length < 2){ toast("Escribe el nombre de la sede."); return; }
+  const r = await sb.from("sedes").insert({nombre, direccion:direccion || null});
+  if (r.error) return avisarError(r.error, "No se pudo agregar la sede.");
+  $("nsNom").value = ""; $("nsDir").value = "";
+  trasCambioCatalogo(`Sede agregada: ${nombre}.`);
+});
+
+$("btnInsumo").addEventListener("click", async () => {
+  const cat = CAT_BD.cats.find(c => String(c.id) === $("niCat").value);
+  const nombre = $("niNom").value.trim(), min = num($("niMin").value);
+  const areas = [...$("niAreas").querySelectorAll("input:checked")].map(x => x.value);
+  if (!cat){ toast("Elige la categoría."); return; }
+  if (nombre.length < 2){ toast("Escribe el nombre del insumo."); return; }
+  if (min === null || min < 0){ toast("Pon el stock mínimo (0 o más)."); return; }
+  if (!areas.length){ toast("Marca al menos un área donde se cuenta."); return; }
+  const nums = Object.keys(COD_TODOS).filter(c => c.startsWith(cat.prefijo + "-")).map(c => +c.split("-")[1]);
+  const sig = (nums.length ? Math.max(...nums) : 0) + 1;
+  const codigo = `${cat.prefijo}-${String(sig).padStart(2, "0")}`;
+  let r = await sb.from("insumos").insert({codigo, categoria_id:cat.id, nombre, unidad_id:$("niU").value, almacenamiento_id:$("niT").value, stock_minimo:min, orden:sig});
+  if (r.error) return avisarError(r.error, "No se pudo agregar el insumo.");
+  r = await sb.from("insumo_areas").insert(areas.map(a => ({insumo_codigo:codigo, area_id:a})));
+  if (r.error){ await sb.from("insumos").delete().eq("codigo", codigo); return avisarError(r.error, "No se pudo agregar el insumo."); }
+  $("niNom").value = ""; $("niMin").value = ""; $("niAreas").querySelectorAll("input").forEach(x => x.checked = false);
+  trasCambioCatalogo(`Insumo agregado: ${codigo} · ${nombre}.`);
+});
+
+$("btnCfgGuardar").addEventListener("click", async () => {
+  const url = $("cfgUrl").value.trim(), key = $("cfgKey").value.trim();
+  if (url && !/^https:\/\/\S+$/i.test(url)){ toast("La URL debe empezar con https://"); return; }
+  if (url && !/make\.com\//i.test(url) && !(await autorizar("La URL no parece de Make (make.com)."))) return;
+  const ahora = new Date().toISOString();
+  const r = await sb.from("configuracion").upsert([{clave:"make_webhook_url", valor:url, actualizado_en:ahora, actualizado_por:PERFIL.id},
+                                                  {clave:"make_apikey", valor:key, actualizado_en:ahora, actualizado_por:PERFIL.id}]);
+  if (r.error) return avisarError(r.error, "No se pudo guardar la conexión.");
+  CFG.url = url; CFG.apikey = key;
+  registrar("Conexión BD", url ? `Webhook configurado: ${mask(url)}${key ? " (con API key)" : ""}` : "Webhook quitado.");
+  toast("Conexión con Make guardada.");
+});
+
+/* ===================== INGRESO DE USUARIOS ===================== */
+let MODO_LG = "in", INICIADA = false;
+function lgMsg(t, tipo){ const el = $("lgMsg"); el.textContent = t || ""; el.className = tipo || ""; }
+function mostrarLogin(t, tipo){ $("login").hidden = false; lgMsg(t, tipo); }
+function modoLogin(m){
+  MODO_LG = m;
+  $("lgNomL").hidden = m !== "reg";
+  $("lgBtn").textContent = m === "reg" ? "Crear cuenta" : "Ingresar";
+  $("lgModo").textContent = m === "reg" ? "¿Ya tienes cuenta? Ingresa" : "¿No tienes cuenta? Regístrate";
+  $("lgClave").autocomplete = m === "reg" ? "new-password" : "current-password";
+  lgMsg("");
+}
+$("lgModo").addEventListener("click", e => { e.preventDefault(); modoLogin(MODO_LG === "reg" ? "in" : "reg"); });
+["lgCorreo", "lgClave", "lgNombre"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") $("lgBtn").click(); }));
+$("lgBtn").addEventListener("click", async () => {
+  const correo = $("lgCorreo").value.trim().toLowerCase(), clave = $("lgClave").value, nombre = $("lgNombre").value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(correo)){ lgMsg("Escribe un correo válido.", "err"); return; }
+  if (clave.length < (MODO_LG === "reg" ? 8 : 1)){ lgMsg(MODO_LG === "reg" ? "La contraseña debe tener al menos 8 caracteres." : "Escribe tu contraseña.", "err"); return; }
+  if (MODO_LG === "reg" && nombre.length < 2){ lgMsg("Escribe tu nombre y apellido.", "err"); return; }
+  $("lgBtn").disabled = true; lgMsg("Un momento…");
+  try{
+    if (MODO_LG === "reg"){
+      const {data, error} = await sb.auth.signUp({email:correo, password:clave, options:{data:{nombre}, emailRedirectTo:location.origin + location.pathname}});
+      if (error) throw error;
+      if (data.session) await entrar(data.session.user);
+      else { modoLogin("in"); lgMsg("Te enviamos un correo para confirmar tu cuenta. Después de confirmarla, ingresa aquí.\nSi no eres el primer usuario, un administrador debe activarte.", "ok"); }
+    } else {
+      const {data, error} = await sb.auth.signInWithPassword({email:correo, password:clave});
+      if (error) throw error;
+      await entrar(data.user);
+    }
+  }catch(e){
+    const m = String(e.message || e);
+    lgMsg(/Invalid login/i.test(m) ? "Correo o contraseña incorrectos."
+        : /not confirmed/i.test(m) ? "Primero confirma tu correo con el enlace que te enviamos."
+        : /already registered/i.test(m) ? "Ese correo ya tiene cuenta. Ingresa con tu contraseña."
+        : /rate limit/i.test(m) ? "Se enviaron demasiados correos. Espera unos minutos e inténtalo de nuevo."
+        : textoError(e), "err");
+  }finally{ $("lgBtn").disabled = false; }
+});
+$("lgOlvido").addEventListener("click", async e => {
+  e.preventDefault();
+  const correo = $("lgCorreo").value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(correo)){ lgMsg("Escribe tu correo y vuelve a pulsar \"Olvidé mi contraseña\".", "err"); return; }
+  const {error} = await sb.auth.resetPasswordForEmail(correo, {redirectTo:location.origin + location.pathname});
+  lgMsg(error ? textoError(error) : "Si el correo está registrado, te llegará un enlace para crear una nueva contraseña.", error ? "err" : "ok");
+});
+$("lgSalir").addEventListener("click", () => sb.auth.signOut());
+
+async function cambiarClave(){
+  const c = await preguntar("Escribe tu nueva contraseña (mínimo 8 caracteres):", [["Cancelar", null], ["Guardar", true, 1]], {tipo:"password"});
+  if (c === null) return;
+  if (c.length < 8){ toast("La contraseña debe tener al menos 8 caracteres."); return cambiarClave(); }
+  const {error} = await sb.auth.updateUser({password:c});
+  toast(error ? textoError(error) : "Contraseña actualizada.");
+}
+
+async function entrar(user){
+  lgMsg("Cargando…");
+  const {data:p, error} = await sb.from("perfiles").select("*").eq("id", user.id).maybeSingle();
+  if (error){ mostrarLogin(textoError(error), "err"); return; }
+  if (!p || !p.activo){
+    mostrarLogin(`Hola${p ? " " + p.nombre : ""}. Tu usuario está registrado pero aún no está activo.\nPide a un administrador que lo active en la pestaña Administración.`, "err");
+    $("lgForm").hidden = true; $("lgSalir").hidden = false; return;
+  }
+  PERFIL = p;
+  document.body.classList.remove("rol-admin", "rol-editor", "rol-lector");
+  document.body.classList.add("rol-" + p.rol);
+  $("usuario").innerHTML = `<b>${esc(p.nombre)}</b> · ${esc(p.rol)}<br><a id="btnClave">Cambiar contraseña</a> · <a id="btnSalir">Salir</a>`;
+  $("btnSalir").onclick = async () => {
+    if (SUCIO && !MODO.bloqueado && !(await autorizar("Tienes cambios sin guardar en la base de datos (se conservan en este equipo como borrador)."))) return;
+    await sb.auth.signOut();
+  };
+  $("btnClave").onclick = cambiarClave;
+  try{ await cargarCatalogo(); }catch(e){ mostrarLogin("No se pudo cargar el catálogo: " + textoError(e), "err"); return; }
+  await iniciarApp();
+  $("login").hidden = true;
+}
+
+async function iniciarApp(){
+  if (INICIADA) return; INICIADA = true;
+  construir();
+  cargar();
+  llenarSedes();
+  recalcular();
+  if (!$("hMes").value) $("hMes").value = hoyISO().slice(0, 7);
+  if (!$("bMes").value) $("bMes").value = hoyISO().slice(0, 7);
+  if (!$("bPor").value) $("bPor").value = PERFIL.nombre;
+  if (MODO.id){
+    const {data} = await sb.from("inventarios").select("id").eq("id", MODO.id).maybeSingle();
+    if (!data){ MODO = {id:null, bloqueado:false, autorizado:false}; toast("El inventario que tenías abierto ya no existe en la base de datos."); }
+  }
+  aplicarModo(); guardar(); pintarEstado();
+  renderHist();
+}
+
+async function arrancar(){
+  if (!window.supabase || !window.SUPABASE_URL || !window.SUPABASE_KEY){
+    mostrarLogin("No se pudo conectar con la base de datos (falta config.js o no hay internet).", "err"); $("lgForm").hidden = true; return;
+  }
+  sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
+  sb.auth.onAuthStateChange((ev) => {
+    if (ev === "PASSWORD_RECOVERY") setTimeout(cambiarClave, 400);
+    if (ev === "SIGNED_OUT") location.reload();
+  });
+  const {data:{session}} = await sb.auth.getSession();
+  if (session) await entrar(session.user);
+  else mostrarLogin("");
+}
+window.addEventListener("beforeunload", e => { if (SUCIO && !MODO.bloqueado && PERFIL){ guardar(); e.preventDefault(); e.returnValue = ""; } });
+
+arrancar();
+</script>
+</body>
+</html>
