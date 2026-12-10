@@ -226,12 +226,19 @@
   .adm .nota-form{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
   .adm .nota-form .ancho{grid-column:1/-1}
   .nota-form button.sec{background:#fff;color:var(--head)}
+  .caja-m.alta{max-width:480px}
+  .caja-m.alta h3{margin:0 0 12px;font-size:15px;color:var(--acc);text-transform:uppercase;letter-spacing:.4px}
+  .caja-m.alta>label{display:flex;flex-direction:column;font-size:10px;color:var(--muted);text-transform:uppercase;font-weight:600;letter-spacing:.4px;margin-bottom:10px}
+  .caja-m.alta>label>input,.caja-m.alta>label>select{border:1px solid var(--line);border-radius:4px;padding:8px;font:inherit;font-size:13px;margin-top:3px;text-transform:none;color:var(--ink)}
+  .caja-m.alta .opc{display:flex;flex-direction:column;gap:4px;margin-top:5px}
+  .caja-m.alta .opc label{display:flex;gap:6px;align-items:center;font-size:12.5px;text-transform:none;font-weight:500;color:var(--ink);letter-spacing:0;cursor:pointer}
+  .caja-m.alta p.nota{font-size:11.5px;color:var(--muted);margin:0 0 14px;white-space:normal}
 
   /* ---------- Impresión A4 horizontal ---------- */
   @page{size:A4 landscape;margin:8mm}
   @media print{
     body{background:#fff;font-size:8.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .barra,.acciones,.del,.modal,.toast,.hbar,.mini,.aviso,.nota-form,.login{display:none!important}
+    .barra,.acciones,.del,.modal,#dlgUsu,.toast,.hbar,.mini,.aviso,.nota-form,.login{display:none!important}
     .bit td,.venc-t td,.venc-t td.acc{font-size:8px}
     .hoja{max-width:none;margin:0;padding:0;box-shadow:none}
     body.p-todo .hoja{display:block}
@@ -272,6 +279,7 @@
     <button type="button" class="tab" data-h="hBit">Bitácora</button>
     <button type="button" class="tab solo-admin" data-h="hAdm">Administración</button>
   </div>
+  <button type="button" class="btn pri solo-admin" id="btnAgregarUsu" title="Invitar o crear un usuario nuevo">+ Agregar usuario</button>
   <div class="usuario" id="usuario"></div>
   <span class="estado" id="estado"></span>
   <button type="button" class="btn pri solo-editor" id="btnGuardar" title="Guarda el inventario en la base de datos (Supabase)">Guardar inventario</button>
@@ -652,7 +660,7 @@
     <div></div>
   </header>
 
-  <h2 class="sub">Usuarios</h2>
+  <h2 class="sub">Usuarios · agregar usuario</h2>
   <section class="nota-form">
     <label>Correo<input id="iuCorreo" type="email" maxlength="120" placeholder="nombre@empresa.com"></label>
     <label>Nombre y apellido<input id="iuNombre" type="text" maxlength="80"></label>
@@ -724,6 +732,17 @@
   </div>
 </div>
 
+<div class="modal" id="dlgUsu" hidden><div class="caja-m alta">
+  <h3>Agregar usuario</h3>
+  <label>Correo<input id="duCorreo" type="email" maxlength="120" placeholder="nombre@empresa.com" autocomplete="off"></label>
+  <label>Nombre y apellido<input id="duNombre" type="text" maxlength="80" autocomplete="off"></label>
+  <label>Rol<select id="duRol"><option value="editor">Editor (almacenero): registra y corrige inventarios</option><option value="lector">Lector: solo consulta y exporta</option><option value="admin">Admin: todo, incluso usuarios y eliminar</option></select></label>
+  <label>¿Cómo le damos acceso?
+    <span class="opc"><label><input type="radio" name="duModo" value="invitar" checked> Enviar invitación por correo</label>
+    <label><input type="radio" name="duModo" value="crear"> Crear con clave temporal (sin correo)</label></span></label>
+  <p class="nota" id="duNota"></p>
+  <div><button type="button" id="duCancelar">Cancelar</button><button type="button" class="pri" id="duOk">Agregar</button></div>
+</div></div>
 <div class="modal" id="modal" hidden><div class="caja-m"><p id="mTxt"></p><input id="mIn" class="m-in" hidden autocomplete="off"><div id="mBtns"></div></div></div>
 <div class="toast" id="toast"></div>
 
@@ -1059,7 +1078,7 @@ function cargar(){
 
 /* ===== Eventos ===== */
 function alCambiar(e){
-  if (e.target.closest && e.target.closest("#login, #hAdm, .modal")) return;
+  if (e.target.closest && e.target.closest("#login, #hAdm, .modal, #dlgUsu")) return;
   if (e.target.id === "hFile") return;
   if (e.target.id === "hMes"){ renderHist(); return; }
   if (e.target.id === "mIn") return;
@@ -2284,13 +2303,48 @@ async function crearConClave(correo, nombre, rol){
   if (clave === null) return;
   const r = await llamarUsuarios({accion:"crear", correo, nombre, rol, clave});
   if (r.error) return avisarError(r.error, "No se pudo crear el usuario.");
-  limpiarAlta(); renderAdmin();
+  limpiarAlta(); if ($("hAdm").classList.contains("activa")) renderAdmin();
   await preguntar(`Usuario creado.\n\nDale estos datos a ${nombre}:\nDirección: ${location.origin}\nCorreo: ${correo}\nClave temporal: ${clave}\n\nAl entrar por primera vez deberá crear su propia clave.`, [["Listo", true, 1]]);
 }
 async function ofrecerClave(error, correo, nombre, rol){
   const r = await preguntar(String(error).replace(/^SIN_CORREO:\s*/, "No se pudo enviar el correo: ") + `\n\n¿Crear a ${nombre} con una clave temporal?`, [["Cancelar", false], ["Crear con clave temporal", true, 1]]);
   if (r) await crearConClave(correo, nombre, rol);
 }
+/* Ventana "Agregar usuario" desde la barra superior */
+function notaAlta(){
+  $("duNota").textContent = document.querySelector('input[name="duModo"]:checked').value === "invitar"
+    ? "Le llegará un correo con un enlace para crear su contraseña. Si el correo no puede enviarse, te ofreceré crear el usuario con clave temporal."
+    : "Te mostraré una clave temporal para que se la des. Al entrar por primera vez deberá crear su propia contraseña.";
+}
+function abrirAlta(){
+  if (!esAdmin()){ toast("Solo un administrador puede agregar usuarios."); return; }
+  ["duCorreo", "duNombre"].forEach(id => $(id).value = ""); $("duRol").value = "editor";
+  document.querySelector('input[name="duModo"][value="invitar"]').checked = true; notaAlta();
+  $("dlgUsu").hidden = false; $("duCorreo").focus();
+}
+document.querySelectorAll('input[name="duModo"]').forEach(r => r.addEventListener("change", notaAlta));
+$("btnAgregarUsu").addEventListener("click", abrirAlta);
+$("duCancelar").addEventListener("click", () => $("dlgUsu").hidden = true);
+$("dlgUsu").addEventListener("keydown", e => { if (e.key === "Escape") $("dlgUsu").hidden = true; if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.type !== "radio") $("duOk").click(); });
+$("duOk").addEventListener("click", async () => {
+  const correo = $("duCorreo").value.trim().toLowerCase(), nombre = $("duNombre").value.trim(), rol = $("duRol").value;
+  const modo = document.querySelector('input[name="duModo"]:checked').value;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)){ toast("Escribe un correo válido."); $("duCorreo").focus(); return; }
+  if (nombre.length < 2){ toast("Escribe el nombre y apellido."); $("duNombre").focus(); return; }
+  $("dlgUsu").hidden = true;
+  if (modo === "crear") return crearConClave(correo, nombre, rol);
+  ocupado(true);
+  const r = await llamarUsuarios({accion:"invitar", correo, nombre, rol});
+  ocupado(false);
+  if (r.error){
+    if (/^SIN_CORREO/.test(r.error)) return ofrecerClave(r.error, correo, nombre, rol);
+    await avisarError(r.error, "No se pudo enviar la invitación.");
+    $("dlgUsu").hidden = false; return;
+  }
+  if ($("hAdm").classList.contains("activa")) renderAdmin();
+  await preguntar(`Invitación enviada a ${nombre} (${correo}) con rol ${rol}.\n\nCuando abra el enlace del correo creará su contraseña. Puedes ver si ya aceptó en Administración › Usuarios.`, [["Listo", true, 1]]);
+});
+
 $("btnInvitar").addEventListener("click", async () => {
   const d = datosAlta(); if (!d) return;
   if (!(await preguntar(`Se enviará una invitación a ${d.correo} para ${d.nombre}, con rol ${d.rol}. ¿Enviar?`, [["Cancelar", false], ["Enviar invitación", true, 1]]))) return;
