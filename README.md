@@ -14,7 +14,14 @@ App web del formato de inventario (ALM-FOR-01 a 05) conectada a una base de dato
 | **editor** (almacenero) | Registrar inventarios y corregirlos (con motivo), enviar a Google Sheets |
 | **lector** | Consultar y exportar a Excel |
 
-El primer usuario que se registra queda como admin. Los demás quedan inactivos hasta que un admin los activa en **Administración**.
+El primer usuario que se registra queda como admin. Para agregar más, el admin entra a **Administración › Usuarios** y elige:
+
+- **Enviar invitación:** llega un correo con enlace; la persona crea su contraseña y entra con el rol asignado.
+- **Crear con clave temporal:** sin correo; la persona cambia la clave al primer ingreso.
+
+Ambas usan la función segura `supabase/functions/gestionar-usuarios` (solo responde a un admin activo). Quien se registre solo desde la pantalla de ingreso queda inactivo hasta que un admin lo active.
+
+> El correo gratuito de Supabase solo envía a los miembros de la cuenta de Supabase. Para invitar a cualquier correo hay que conectar un SMTP propio (Authentication › Emails › SMTP Settings).
 
 ## Controles
 

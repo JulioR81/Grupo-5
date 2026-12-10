@@ -225,6 +225,7 @@
   .adm tr.inactivo td{color:var(--muted);background:#f7f7f8}
   .adm .nota-form{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
   .adm .nota-form .ancho{grid-column:1/-1}
+  .nota-form button.sec{background:#fff;color:var(--head)}
 
   /* ---------- Impresión A4 horizontal ---------- */
   @page{size:A4 landscape;margin:8mm}
@@ -652,10 +653,17 @@
   </header>
 
   <h2 class="sub">Usuarios</h2>
-  <p class="formula">Cada persona se registra desde la pantalla de ingreso y queda inactiva hasta que la actives aquí. <b>Admin:</b> todo, incluso eliminar. <b>Editor</b> (almacenero): registra y corrige inventarios con motivo. <b>Lector:</b> solo consulta y exporta. Siempre debe quedar un admin activo.</p>
+  <section class="nota-form">
+    <label>Correo<input id="iuCorreo" type="email" maxlength="120" placeholder="nombre@empresa.com"></label>
+    <label>Nombre y apellido<input id="iuNombre" type="text" maxlength="80"></label>
+    <label>Rol<select id="iuRol"><option value="editor">editor (almacenero)</option><option value="lector">lector</option><option value="admin">admin</option></select></label>
+    <button type="button" id="btnInvitar">Enviar invitación</button>
+    <button type="button" id="btnCrearUsu" class="sec">Crear con clave temporal</button>
+  </section>
+  <p class="formula"><b>Enviar invitación:</b> le llega un correo con un enlace; al abrirlo crea su contraseña y entra con el rol elegido. <b>Crear con clave temporal:</b> no usa correo; le das la clave y la cambia al entrar por primera vez. También pueden registrarse solos desde la pantalla de ingreso: quedan inactivos hasta que los actives aquí. <b>Admin:</b> todo, incluso eliminar. <b>Editor</b> (almacenero): registra y corrige inventarios con motivo. <b>Lector:</b> solo consulta y exporta. Siempre debe quedar un admin activo.</p>
   <table class="inv">
-    <colgroup><col style="width:26%"><col style="width:26%"><col style="width:13%"><col style="width:8%"><col style="width:12%"><col style="width:15%"></colgroup>
-    <thead><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Activo</th><th>Registrado</th><th>Acciones</th></tr></thead>
+    <colgroup><col style="width:24%"><col style="width:24%"><col style="width:12%"><col style="width:7%"><col style="width:17%"><col style="width:16%"></colgroup>
+    <thead><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Activo</th><th>Estado</th><th>Acciones</th></tr></thead>
     <tbody id="admUsu"></tbody>
   </table>
 
@@ -1162,7 +1170,7 @@ function preguntar(txt, botones, campo){
   return new Promise(res => {
     $("mTxt").textContent = txt;
     const inp = $("mIn"); inp.hidden = !campo; inp.value = "";
-    if (campo){ inp.type = campo.tipo || "text"; inp.placeholder = campo.ph || ""; }
+    if (campo){ inp.type = campo.tipo || "text"; inp.placeholder = campo.ph || ""; if (campo.valor) inp.value = campo.valor; }
     const box = $("mBtns"); box.innerHTML = "";
     const cerrar = v => {
       $("modal").hidden = true; inp.onkeydown = null;
@@ -2142,14 +2150,19 @@ let CATALOGO_CAMBIADO = false;
 
 async function renderAdmin(){
   if (!esAdmin()) return;
-  const [us, inv] = await Promise.all([sb.from("perfiles").select("*").order("creado_en"), sb.from("inventarios").select("sede_id")]);
+  const [us, inv, est] = await Promise.all([sb.from("perfiles").select("*").order("creado_en"), sb.from("inventarios").select("sede_id"), sb.rpc("estado_usuarios")]);
+  const EST = Object.fromEntries((est.data || []).map(x => [x.id, x]));
+  const fcorta = t => new Date(t).toLocaleDateString("es-PE", {day:"2-digit", month:"2-digit", year:"2-digit"});
+  const estado = u => { const e = EST[u.id]; if (!e) return "—";
+    if (!e.confirmado) return `<span class="chip a">Invitación pendiente</span>${e.invitado_en ? `<br><small class="otras">enviada ${fcorta(e.invitado_en)}</small>` : ""}`;
+    return e.ultimo_ingreso ? `<span class="chip ok">Último ingreso ${fcorta(e.ultimo_ingreso)}</span>` : `<span class="chip">Nunca ingresó</span>`; };
   $("admUsu").innerHTML = us.error ? `<tr><td colspan="6" class="vacio-msg">${esc(textoError(us.error))}</td></tr>` : us.data.map(u => `<tr data-id="${u.id}" class="${u.activo ? "" : "inactivo"}">
     <td>${esc(u.correo)}${u.id === PERFIL.id ? " <small class=\"otras\">(tú)</small>" : ""}</td>
     <td><input data-c="nombre" class="t" value="${esc(u.nombre)}" maxlength="80"></td>
     <td><select data-c="rol">${["admin","editor","lector"].map(r => `<option${r === u.rol ? " selected" : ""}>${r}</option>`).join("")}</select></td>
     <td class="c"><input type="checkbox" data-c="activo"${u.activo ? " checked" : ""}></td>
-    <td class="c">${esc(new Date(u.creado_en).toLocaleDateString("es-PE"))}</td>
-    <td class="acc"><button type="button" class="mini" data-act="usu">Guardar</button></td></tr>`).join("");
+    <td class="c">${estado(u)}</td>
+    <td class="acc"><button type="button" class="mini" data-act="usu">Guardar</button>${EST[u.id] && !EST[u.id].confirmado ? '<button type="button" class="mini" data-act="reenv">Reenviar</button>' : ""}</td></tr>`).join("");
 
   const nInv = {}; (inv.data || []).forEach(x => nInv[x.sede_id] = (nInv[x.sede_id] || 0) + 1);
   $("admSed").innerHTML = SEDES.map(s => `<tr data-id="${s.id}" class="${s.activa ? "" : "inactivo"}">
@@ -2200,6 +2213,16 @@ $("hAdm").addEventListener("click", async e => {
     registrar("Usuarios", `${tr.cells[0].textContent.replace(" (tú)", "")}: rol ${v("rol")}, ${v("activo") ? "activo" : "inactivo"}.`);
     toast("Usuario actualizado."); renderAdmin();
   }
+  if (b.dataset.act === "reenv"){
+    const correo = tr.cells[0].textContent.replace(" (tú)", "");
+    if (!(await autorizar(`Se volverá a enviar la invitación a ${correo}. El enlace anterior deja de funcionar.`))) return;
+    const r2 = await llamarUsuarios({accion:"reenviar", id});
+    if (r2.error){
+      if (r2.perdido) return ofrecerClave(r2.error, r2.perdido.correo, r2.perdido.nombre, r2.perdido.rol);
+      return avisarError(r2.error, "No se pudo reenviar.");
+    }
+    toast("Invitación reenviada a " + correo); renderAdmin();
+  }
   if (b.dataset.act === "sed-g"){
     if (v("nombre").length < 2){ toast("Escribe el nombre de la sede."); return; }
     if (!v("activa") && SEDES.filter(s => s.activa && String(s.id) !== id).length === 0){ toast("Debe quedar al menos una sede activa."); return; }
@@ -2236,6 +2259,53 @@ $("hAdm").addEventListener("click", async e => {
     trasCambioCatalogo(`Insumo eliminado: ${id}.`);
   }
 });
+
+/* ===== Alta de usuarios (función segura gestionar-usuarios en Supabase) ===== */
+async function llamarUsuarios(body){
+  const {data, error} = await sb.functions.invoke("gestionar-usuarios", {body:{...body, redirectTo:location.origin + location.pathname}});
+  if (error){
+    let msg = error.message, extra = {};
+    try{ const j = await error.context.json(); msg = j.error || msg; extra = j; }catch(e){}
+    return {...extra, error:msg};
+  }
+  return data || {};
+}
+const claveTemporal = () => "G5-" + Array.from(crypto.getRandomValues(new Uint8Array(6)), x => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[x % 31]).join("") + "-" + (10 + Math.floor(Math.random() * 90));
+function datosAlta(){
+  const correo = $("iuCorreo").value.trim().toLowerCase(), nombre = $("iuNombre").value.trim(), rol = $("iuRol").value;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)){ toast("Escribe un correo válido."); $("iuCorreo").focus(); return null; }
+  if (nombre.length < 2){ toast("Escribe el nombre y apellido."); $("iuNombre").focus(); return null; }
+  return {correo, nombre, rol};
+}
+function limpiarAlta(){ $("iuCorreo").value = ""; $("iuNombre").value = ""; }
+async function crearConClave(correo, nombre, rol){
+  const clave = await preguntar(`Crear usuario ${nombre} (${correo}) con rol ${rol}.\n\nClave temporal (puedes cambiarla; mínimo 8 caracteres). Anótala para dársela: al ingresar se le pedirá crear su propia clave.`,
+    [["Cancelar", null], ["Crear usuario", true, 1]], {tipo:"text", valor:claveTemporal()});
+  if (clave === null) return;
+  const r = await llamarUsuarios({accion:"crear", correo, nombre, rol, clave});
+  if (r.error) return avisarError(r.error, "No se pudo crear el usuario.");
+  limpiarAlta(); renderAdmin();
+  await preguntar(`Usuario creado.\n\nDale estos datos a ${nombre}:\nDirección: ${location.origin}\nCorreo: ${correo}\nClave temporal: ${clave}\n\nAl entrar por primera vez deberá crear su propia clave.`, [["Listo", true, 1]]);
+}
+async function ofrecerClave(error, correo, nombre, rol){
+  const r = await preguntar(String(error).replace(/^SIN_CORREO:\s*/, "No se pudo enviar el correo: ") + `\n\n¿Crear a ${nombre} con una clave temporal?`, [["Cancelar", false], ["Crear con clave temporal", true, 1]]);
+  if (r) await crearConClave(correo, nombre, rol);
+}
+$("btnInvitar").addEventListener("click", async () => {
+  const d = datosAlta(); if (!d) return;
+  if (!(await preguntar(`Se enviará una invitación a ${d.correo} para ${d.nombre}, con rol ${d.rol}. ¿Enviar?`, [["Cancelar", false], ["Enviar invitación", true, 1]]))) return;
+  $("btnInvitar").disabled = true;
+  const r = await llamarUsuarios({accion:"invitar", ...d});
+  $("btnInvitar").disabled = false;
+  if (r.error){
+    if (/^SIN_CORREO/.test(r.error)) return ofrecerClave(r.error, d.correo, d.nombre, d.rol);
+    return avisarError(r.error, "No se pudo enviar la invitación.");
+  }
+  limpiarAlta(); renderAdmin();
+  toast(`Invitación enviada a ${d.correo}.`);
+});
+$("btnCrearUsu").addEventListener("click", async () => { const d = datosAlta(); if (d) crearConClave(d.correo, d.nombre, d.rol); });
+$("iuCorreo").addEventListener("change", () => { if ($("iuCorreo").value && !$("iuNombre").value) $("iuNombre").focus(); });
 
 $("btnSede").addEventListener("click", async () => {
   const nombre = $("nsNom").value.trim(), direccion = $("nsDir").value.trim();
@@ -2280,6 +2350,7 @@ $("btnCfgGuardar").addEventListener("click", async () => {
 
 /* ===================== INGRESO DE USUARIOS ===================== */
 let MODO_LG = "in", INICIADA = false;
+const LLEGO_INVITACION = /type=invite/.test(location.hash);
 function lgMsg(t, tipo){ const el = $("lgMsg"); el.textContent = t || ""; el.className = tipo || ""; }
 function mostrarLogin(t, tipo){ $("login").hidden = false; lgMsg(t, tipo); }
 function modoLogin(m){
@@ -2327,12 +2398,15 @@ $("lgOlvido").addEventListener("click", async e => {
 });
 $("lgSalir").addEventListener("click", () => sb.auth.signOut());
 
-async function cambiarClave(){
-  const c = await preguntar("Escribe tu nueva contraseña (mínimo 8 caracteres):", [["Cancelar", null], ["Guardar", true, 1]], {tipo:"password"});
+async function cambiarClave(obligatoria){
+  obligatoria = obligatoria === true;
+  const c = await preguntar(obligatoria ? `Bienvenido/a, ${PERFIL ? PERFIL.nombre : ""}.\nCrea tu contraseña personal (mínimo 8 caracteres). La usarás para entrar desde ahora.` : "Escribe tu nueva contraseña (mínimo 8 caracteres):",
+    obligatoria ? [["Guardar mi contraseña", true, 1]] : [["Cancelar", null], ["Guardar", true, 1]], {tipo:"password"});
   if (c === null) return;
-  if (c.length < 8){ toast("La contraseña debe tener al menos 8 caracteres."); return cambiarClave(); }
-  const {error} = await sb.auth.updateUser({password:c});
-  toast(error ? textoError(error) : "Contraseña actualizada.");
+  if (c.length < 8){ toast("La contraseña debe tener al menos 8 caracteres."); return cambiarClave(obligatoria); }
+  const {error} = await sb.auth.updateUser({password:c, data:{cambiar_clave:false}});
+  if (error){ toast(textoError(error)); if (obligatoria) return cambiarClave(true); return; }
+  toast("Contraseña guardada.");
 }
 
 async function entrar(user){
@@ -2351,10 +2425,14 @@ async function entrar(user){
     if (SUCIO && !MODO.bloqueado && !(await autorizar("Tienes cambios sin guardar en la base de datos (se conservan en este equipo como borrador)."))) return;
     await sb.auth.signOut();
   };
-  $("btnClave").onclick = cambiarClave;
+  $("btnClave").onclick = () => cambiarClave(false);
   try{ await cargarCatalogo(); }catch(e){ mostrarLogin("No se pudo cargar el catálogo: " + textoError(e), "err"); return; }
   await iniciarApp();
   $("login").hidden = true;
+  if (LLEGO_INVITACION || (user.user_metadata && user.user_metadata.cambiar_clave)){
+    history.replaceState(null, "", location.pathname);
+    setTimeout(() => cambiarClave(true), 300);
+  }
 }
 
 async function iniciarApp(){
@@ -2380,7 +2458,7 @@ async function arrancar(){
   }
   sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
   sb.auth.onAuthStateChange((ev) => {
-    if (ev === "PASSWORD_RECOVERY") setTimeout(cambiarClave, 400);
+    if (ev === "PASSWORD_RECOVERY") setTimeout(() => cambiarClave(false), 400);
     if (ev === "SIGNED_OUT") location.reload();
   });
   const {data:{session}} = await sb.auth.getSession();
